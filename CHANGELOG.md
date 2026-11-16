@@ -17,6 +17,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
   "Send test email to me" action using a ``[TEST]`` subject prefix. The preview
   uses the same email template as the actual send and includes the current,
   unsaved form values.
+- Moderation dashboard: ideas show their formatted text, images and inline official feedback
 
 ### Changed
 
