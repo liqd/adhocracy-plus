@@ -28,6 +28,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
   @react-leaflet/core to 3 `[breaking change]`
 - documents: replace the unmaintained react-flip-move with
   @formkit/auto-animate.
+- Moderation dashboard: projects can be filtered by open/resolved status and sorted
 
 ### Fixed
 
