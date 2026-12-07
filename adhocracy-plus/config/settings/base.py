@@ -481,8 +481,6 @@ BLEACH_LIST = {
 # Wagtail
 WAGTAIL_SITE_NAME = "adhocracy+"
 WAGTAILIMAGES_IMAGE_MODEL = "a4_candy_cms_images.CustomImage"
-# Render embedded videos with a responsive wrapper (used by Learning Nuggets).
-WAGTAILEMBEDS_RESPONSIVE_HTML = True
 
 # adhocracy4
 

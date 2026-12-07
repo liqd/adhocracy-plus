@@ -16,6 +16,7 @@ class Migration(migrations.Migration):
                 blank=True,
                 help_text="Name shown in the Learning Center. Leave empty to use the internal name.",
                 max_length=60,
+                verbose_name="Public name",
             ),
         ),
         migrations.AlterField(

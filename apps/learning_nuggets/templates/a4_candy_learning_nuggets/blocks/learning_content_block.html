@@ -17,13 +17,27 @@
     {% for block in value.extras %}
         {% if block.block_type == 'image' and block.value %}
             {% image block.value fill-420x280 as img %}
-            <img src="{{ img.url }}" alt="" class="learning-content__extra-image">
+            <img src="{{ img.url }}"
+                 alt="{{ nugget_title|default:value.title }}"
+                 class="learning-content__extra-image">
         {% elif block.block_type == 'video' and block.value.media %}
             <div class="learning-content__video">{% include_block block %}</div>
         {% elif block.block_type == 'embed' and block.value %}
             <div class="learning-content__video learning-content__video--embed">
                 {% if block.value.html %}
-                    {% include_block block %}
+                    {# Keep the provider HTML inert until the user consents. #}
+                    <div class="video-wall">
+                        <strong>{% translate 'External video' %}</strong>
+                        <p>
+                            {% translate 'To protect your data, the video is only loaded after you click play.' %}
+                        </p>
+                        <a class="video-link"
+                           href="{{ block.value.url }}"
+                           rel="noopener noreferrer"
+                           target="_blank">{% translate 'Link to video:' %} {{ block.value.url }}</a>
+                        <button type="button" class="video-wall__play">{% translate 'Play video' %}</button>
+                    </div>
+                    <template>{{ block.value.html }}</template>
                 {% else %}
                     <a href="{{ block.value.url }}" rel="noopener noreferrer" target="_blank">{{ block.value.url }}</a>
                 {% endif %}

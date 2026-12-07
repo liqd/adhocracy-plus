@@ -287,4 +287,32 @@ document.addEventListener('DOMContentLoaded', function () {
       swap: 'innerHTML'
     })
   }
+
+  // Learning Nugget video embeds stay inert until the user consents: the
+  // provider HTML is rendered into a <template>, so no third-party request is
+  // made before the play button is clicked. Delegation also covers content
+  // loaded into the sidebar via htmx.
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest('.video-wall__play')
+    if (!button) {
+      return
+    }
+
+    const container = button.closest('.learning-content__video--embed')
+    const template = container && container.querySelector('template')
+    if (!template) {
+      return
+    }
+
+    event.preventDefault()
+    container.replaceChildren(template.content.cloneNode(true))
+
+    container.querySelectorAll('iframe').forEach(function (frame) {
+      frame.src = frame.src.replace(
+        'www.youtube.com',
+        'www.youtube-nocookie.com'
+      )
+      frame.referrerPolicy = 'strict-origin-when-cross-origin'
+    })
+  })
 })

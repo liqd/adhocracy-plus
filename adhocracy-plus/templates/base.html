@@ -42,13 +42,13 @@
     {% endif %}
     {% endblock social_meta_description %}
 
+    {# Consent wall for third-party video embeds, e.g. YouTube/Vimeo in Learning Nuggets. #}
+    <link rel="stylesheet" type="text/css" href="{% static 'dsgvo_video_embed.css' %}" />
     <link rel="stylesheet" type="text/css" href="{% static 'adhocracy4.css' %}" />
     <link rel="stylesheet" type="text/css" href="{% static 'learning_sidebar.css' %}" />
     <script src="{% url 'javascript-catalog' %}"></script>
     <script src="{% static 'adhocracy4.js' %}"></script>
     {% htmx_script %}
-    {# Consent wall for third-party video embeds, e.g. YouTube/Vimeo in Learning Nuggets. #}
-    <link rel="stylesheet" type="text/css" href="{% static 'dsgvo_video_embed.css' %}" />
     <script src="{% static 'dsgvo_video_embed.js' %}"></script>
     <meta name="viewport" content="width=device-width" />
     

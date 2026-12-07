@@ -2,6 +2,7 @@ import re
 
 import pytest
 from django.urls import reverse
+from django.utils.safestring import mark_safe
 from wagtail.models import Page
 from wagtail.models import PageViewRestriction
 
@@ -745,10 +746,8 @@ def test_nugget_page_renders_no_section_heading_without_block_title(client):
 def test_nugget_page_renders_video_embed(client, mocker):
     mocker.patch(
         "wagtail.embeds.blocks.embed_to_frontend_html",
-        return_value=(
-            '<div class="responsive-object">'
-            '<iframe src="https://www.youtube.com/embed/abc123"></iframe>'
-            "</div>"
+        return_value=mark_safe(
+            '<div><iframe src="https://www.youtube.com/embed/abc123"></iframe></div>'
         ),
     )
     center = _setup_center()
@@ -776,7 +775,14 @@ def test_nugget_page_renders_video_embed(client, mocker):
     ).content.decode()
 
     assert "learning-content__video--embed" in content
-    assert "https://www.youtube.com/embed/abc123" in content
+    assert "video-wall__play" in content
+    assert "https://www.youtube.com/watch?v=abc123" in content
+    # The provider HTML stays inert inside a template until the user consents.
+    assert re.search(
+        r"<template>\s*<div>\s*<iframe src=\"https://www.youtube.com/embed/abc123\"",
+        content,
+    )
+    assert content.count("<iframe") == 1
 
 
 @pytest.mark.django_db
@@ -807,3 +813,39 @@ def test_nugget_page_links_to_video_if_embed_fails(client, mocker):
     ).content.decode()
 
     assert 'href="https://www.youtube.com/watch?v=abc123"' in content
+
+
+@pytest.mark.django_db
+def test_full_page_includes_consent_assets_once(client):
+    _setup_center()
+
+    content = client.get(reverse("learning_nuggets:index")).content.decode()
+
+    assert content.count("dsgvo_video_embed.js") == 1
+    assert content.count("dsgvo_video_embed.css") == 1
+
+
+@pytest.mark.django_db
+def test_section_heading_is_hidden_for_page_title_case_variant(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Profil einrichten",
+        "profil-einrichten",
+        [{"title": "  profil einrichten ", "description": "<p>Text</p>"}],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={
+                "category_slug": "participants",
+                "nugget_slug": "profil-einrichten",
+            },
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert "learning-content__title--md" not in content

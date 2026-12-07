@@ -431,24 +431,20 @@ $learning-content-width: 428px;
   }
 
   iframe {
-    max-width: 100%;
-    border: 0;
-  }
-
-  // Wagtail's embed block wraps responsive iframes in a padding-based
-  // container (see WAGTAILEMBEDS_RESPONSIVE_HTML).
-  .responsive-object {
-    position: relative;
-    overflow: hidden;
     width: 100%;
-    max-width: 430px;
+    height: auto;
+    border: 0;
+    aspect-ratio: 16 / 9;
+  }
+}
 
-    iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
+// Embeds are rendered as a consent wall until the user plays the video.
+.learning-content__video--embed {
+  max-width: 430px;
+
+  .video-wall {
+    min-height: 0;
+    max-width: 100%;
   }
 }
 

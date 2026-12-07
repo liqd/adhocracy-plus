@@ -12,13 +12,27 @@ def test_learning_content_block_title_is_optional():
 
 def test_extras_block_supports_video_embeds():
     extras_block = LearningContentBlock().child_blocks["extras"]
+    embed_block = extras_block.child_blocks["embed"]
 
-    assert "embed" in extras_block.child_blocks
+    assert embed_block.__class__.__name__ == "EmbedBlock"
+    assert not embed_block.required
 
 
-def test_learning_content_block_rejects_an_empty_block():
+@pytest.mark.parametrize(
+    "value",
+    [
+        {},
+        {"title": "  "},
+        {"description": "<p></p>"},
+        {"description": "<p>&nbsp;</p>"},
+        {"extras": []},
+    ],
+)
+def test_learning_content_block_rejects_visually_empty_blocks(value):
+    block = LearningContentBlock()
+
     with pytest.raises(ValidationError):
-        LearningContentBlock().clean({})
+        block.clean(block.to_python(value))
 
 
 def test_learning_content_block_accepts_a_description_only():
@@ -26,3 +40,10 @@ def test_learning_content_block_accepts_a_description_only():
     value = block.clean(block.to_python({"description": "<p>Text</p>"}))
 
     assert value["description"].source == "<p>Text</p>"
+
+
+def test_learning_content_block_accepts_a_title_only():
+    block = LearningContentBlock()
+    value = block.clean(block.to_python({"title": "Erster Schritt"}))
+
+    assert value["title"] == "Erster Schritt"

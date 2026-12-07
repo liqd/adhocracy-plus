@@ -47,6 +47,7 @@ class LearningCategory(models.Model):
     public_name = models.CharField(
         max_length=60,
         blank=True,
+        verbose_name=_("Public name"),
         help_text=_(
             "Name shown in the Learning Center. Leave empty to use the "
             "internal name."

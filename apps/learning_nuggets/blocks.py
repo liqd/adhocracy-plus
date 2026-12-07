@@ -1,4 +1,7 @@
+from html import unescape
+
 from django.core.exceptions import ValidationError
+from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 from wagtail import blocks
 from wagtail.documents.blocks import DocumentChooserBlock
@@ -80,10 +83,21 @@ class LearningContentBlock(blocks.StructBlock):
 
     def clean(self, value):
         value = super().clean(value)
-        if not any(
-            value.get(name) for name in ("title", "description", "thumbnail", "extras")
-        ):
+
+        description = value.get("description")
+        description_text = ""
+        if description:
+            description_text = unescape(strip_tags(str(description))).replace(
+                "\xa0", " "
+            )
+
+        has_text = bool((value.get("title") or "").strip()) or bool(
+            description_text.strip()
+        )
+
+        if not has_text and not value.get("thumbnail") and not value.get("extras"):
             raise ValidationError(_("Please add some content to this block."))
+
         return value
 
     class Meta:
