@@ -24,6 +24,8 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Learning Nuggets: start screen groups categories by editable permission levels and lists nuggets in collapsible categories; nuggets gained PNG icons and reading time `[breaking change]`
 - deps: update React and React DOM to 19, react-leaflet to 5 and
   @react-leaflet/core to 3 `[breaking change]`
+- documents: replace the unmaintained react-flip-move with
+  @formkit/auto-animate.
 
 ### Fixed
 

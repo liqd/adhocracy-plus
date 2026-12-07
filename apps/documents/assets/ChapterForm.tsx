@@ -1,5 +1,5 @@
 import React from 'react'
-import FlipMove from 'react-flip-move'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import django from 'django'
 import FormFieldError from 'adhocracy4/adhocracy4/static/FormFieldError'
 import ParagraphForm from './ParagraphForm'
@@ -24,6 +24,10 @@ interface ChapterFormProps {
 }
 
 const ChapterForm = (props: ChapterFormProps) => {
+  const [parent] = useAutoAnimate({
+    duration: 350,
+    easing: 'cubic-bezier(0.25, 0.5, 0.75, 1)'
+  })
   return (
     <section>
       <div className="commenting">
@@ -42,7 +46,7 @@ const ChapterForm = (props: ChapterFormProps) => {
         </div>
       </div>
 
-      <FlipMove easing="cubic-bezier(0.25, 0.5, 0.75, 1)">
+      <div ref={parent}>
         {
           props.chapter.paragraphs.map(function (paragraph, index, arr) {
             const key = paragraph.id || paragraph.key
@@ -69,7 +73,7 @@ const ChapterForm = (props: ChapterFormProps) => {
             )
           })
         }
-      </FlipMove>
+      </div>
 
       <button
         className="btn btn--light btn--small"

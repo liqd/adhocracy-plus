@@ -1,5 +1,5 @@
 import React from 'react'
-import FlipMove from 'react-flip-move'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import django from 'django'
 import ChapterNavItem from './ChapterNavItem'
 import type { Chapter, DocumentErrors } from './types'
@@ -17,9 +17,13 @@ interface ChapterNavProps {
 
 const ChapterNav = (props: ChapterNavProps) => {
   const activeKey = props.activeChapter.id || props.activeChapter.key
+  const [parent] = useAutoAnimate({
+    duration: 350,
+    easing: 'cubic-bezier(0.25, 0.5, 0.75, 1)'
+  })
   return (
     <nav aria-label={django.gettext('Chapter navigation')}>
-      <FlipMove easing="cubic-bezier(0.25, 0.5, 0.75, 1)" typeName="ol" className="u-list-reset">
+      <ol ref={parent} className="u-list-reset">
         {
           props.chapters.map((chapter, index, arr) => {
             const key = chapter.id || chapter.key
@@ -39,7 +43,7 @@ const ChapterNav = (props: ChapterNavProps) => {
             )
           })
         }
-      </FlipMove>
+      </ol>
 
       <p>
         <button
