@@ -61,8 +61,8 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1
       adhocracy4:
-        specifier: github:liqd/adhocracy4#63d5df5e305fc289664aae4051f7727823966c6d
-        version: https://codeload.github.com/liqd/adhocracy4/tar.gz/63d5df5e305fc289664aae4051f7727823966c6d(@react-leaflet/core@3.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-leaflet@5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+        specifier: github:liqd/adhocracy4#e131e837bb0b0c101aed5dced05d84ef8f3a8fb5
+        version: https://codeload.github.com/liqd/adhocracy4/tar.gz/e131e837bb0b0c101aed5dced05d84ef8f3a8fb5(@react-leaflet/core@3.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-leaflet@5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
       autoprefixer:
         specifier: 10.4.20
         version: 10.4.20(postcss@8.5.26)
@@ -2573,8 +2573,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  adhocracy4@https://codeload.github.com/liqd/adhocracy4/tar.gz/63d5df5e305fc289664aae4051f7727823966c6d:
-    resolution: {gitHosted: true, integrity: sha512-4zNgd7RnOR+DYM9CW12c7izvObBswD2JgYi97tYiY+++nFIqainaVgOTXIiZiU6tp85uZS94LYJML3viTRpr8A==, tarball: https://codeload.github.com/liqd/adhocracy4/tar.gz/63d5df5e305fc289664aae4051f7727823966c6d}
+  adhocracy4@https://codeload.github.com/liqd/adhocracy4/tar.gz/e131e837bb0b0c101aed5dced05d84ef8f3a8fb5:
+    resolution: {gitHosted: true, integrity: sha512-hPkOG/Vk1L1j/3qkFNWL8DCaGuqFYWA93szGIxE7bbHkcW7XvG1H7lp1xPLlRR4BGRQVrSCtSRa2WTPrXhF/lw==, tarball: https://codeload.github.com/liqd/adhocracy4/tar.gz/e131e837bb0b0c101aed5dced05d84ef8f3a8fb5}
     version: 1.0.0
     peerDependencies:
       '@react-leaflet/core': ^2.1.0 || ^3.0.0
@@ -5062,12 +5062,6 @@ packages:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
       react: ^19.3.1
-
-  react-flip-move@3.0.5:
-    resolution: {integrity: sha512-Mf4XpbkUNZy9eu80iXXFIjToDvw+bnHxmKHVoositbMpV87O/EQswnXUqVovRHoTx/F+4dE+p//PyJnAT7OtPA==}
-    peerDependencies:
-      react: '>=16.3.x'
-      react-dom: '>=16.3.x'
 
   react-i18next@15.4.0:
     resolution: {integrity: sha512-Py6UkX3zV08RTvL6ZANRoBh9sL/ne6rQq79XlkHEdd82cZr2H9usbWpUNVadJntIZP2pu3M2rL1CN+5rQYfYFw==}
@@ -9747,7 +9741,7 @@ snapshots:
 
   acorn@8.18.0: {}
 
-  adhocracy4@https://codeload.github.com/liqd/adhocracy4/tar.gz/63d5df5e305fc289664aae4051f7727823966c6d(@react-leaflet/core@3.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-leaflet@5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
+  adhocracy4@https://codeload.github.com/liqd/adhocracy4/tar.gz/e131e837bb0b0c101aed5dced05d84ef8f3a8fb5(@react-leaflet/core@3.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-leaflet@5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1):
     dependencies:
       '@popperjs/core': 2.11.8
       '@react-leaflet/core': 3.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -9768,7 +9762,6 @@ snapshots:
       maplibregl-mapbox-request-transformer: 0.0.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-flip-move: 3.0.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-leaflet: 5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-markdown: 9.0.3(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
       react-slick: 0.30.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -12714,11 +12707,6 @@ snapshots:
     dependencies:
       react: 19.3.1
       scheduler: 0.28.0
-
-  react-flip-move@3.0.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   react-i18next@15.4.0(i18next@24.2.2(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
