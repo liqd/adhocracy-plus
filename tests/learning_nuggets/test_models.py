@@ -23,6 +23,31 @@ def test_learning_category_slug():
 
 
 @pytest.mark.django_db
+def test_learning_category_slug_uses_public_name():
+    category = LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)", public_name="Grundlagen"
+    )
+
+    assert category.slug == "grundlagen"
+
+
+@pytest.mark.django_db
+def test_learning_category_display_name_falls_back_to_name():
+    category = LearningCategory.objects.create(name="Grundlagen (T/I/M)")
+
+    assert category.display_name == "Grundlagen (T/I/M)"
+
+
+@pytest.mark.django_db
+def test_learning_category_display_name_uses_public_name():
+    category = LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)", public_name="Grundlagen"
+    )
+
+    assert category.display_name == "Grundlagen"
+
+
+@pytest.mark.django_db
 def test_permission_level_is_ordered_by_order():
     PermissionLevel.objects.create(name="Second", order=200)
     PermissionLevel.objects.create(name="First", order=100)

@@ -3,16 +3,6 @@
 
 {% block title %}{% translate 'Results' %} — {{ project.name }} — {{ block.super }}{% endblock title %}
 
-{% block extra_css %}
-  {{ block.super }}
-    <link rel="stylesheet" href="{% static 'dsgvo_video_embed.css' %}" />
-{% endblock extra_css %}
-
-{% block extra_js %}
-  {{ block.super }}
-    <script type="text/javascript" src="{% static 'dsgvo_video_embed.js' %}"></script>
-{% endblock extra_js %}
-
 {% block content %}
 <div class="u-bg-light py-md-5">
     <div class="container">

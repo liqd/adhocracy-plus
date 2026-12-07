@@ -21,7 +21,7 @@ This app introduces the **Learning Center**, a dynamic content hub for education
 - **Sidebar Search**: the help sidebar can search across page titles, nugget titles and nugget descriptions. Matching is case-insensitive and also finds partial words. Results are deduplicated per page and announced to screen readers via a live region.
 
 - **Video Block Support**  
-  Repurposed a `VideoBlock` from the Liquid site and added it to the CMS. It can be embedded within any nugget to enhance interactivity.
+  Repurposed a `VideoBlock` from the Liquid site and added it to the CMS. It can be embedded within any nugget to enhance interactivity. For videos larger than the 20mb upload limit, the extras block also offers an **video embed** field that accepts YouTube or Vimeo links.
 
 - **Role-Based Access**  
   Categories are grouped by an editable **Permission Level** snippet (Participant, Initiator, Moderator) instead of hardcoded choices, so labels and their order can be managed in Wagtail.
@@ -66,9 +66,14 @@ This page will become the parent for all individual nuggets.
 
 Each category has:
 - A slug (used in URLs)
-- A title
+- An internal name (used in Wagtail to tell categories apart)
+- An optional public name (shown in the Learning Center, falls back to the internal name)
 - A description
 - A role-based permission level (selectable **Permission Level** snippet)
+
+The content blocks inside a nugget can have an optional section heading. If it
+is left empty (or equals the page title), only the nugget title is shown, so the
+title is not duplicated in the Learning Center.
 
 ### 4. Nugget Icons
 

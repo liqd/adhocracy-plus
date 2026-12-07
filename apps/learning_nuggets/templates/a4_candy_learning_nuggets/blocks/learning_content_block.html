@@ -1,13 +1,15 @@
 {% load i18n wagtailcore_tags wagtailimages_tags learning_nuggets_tags %}
 
 <article class="learning-content">
-    <h2 class="learning-content__title learning-content__title--lg">{{ value.title }}</h2>
-    
+    {% if value.title and value.title|slugify != nugget_title|slugify %}
+        <h3 class="learning-content__title learning-content__title--md">{{ value.title }}</h3>
+    {% endif %}
+
     {% if value.thumbnail %}
         {% image value.thumbnail fill-420x280 as thumb %}
-        <img src="{{ thumb.url }}" alt="{{ value.title }}" class="learning-content__thumbnail">
+        <img src="{{ thumb.url }}" alt="" class="learning-content__thumbnail">
     {% endif %}
-    
+
     {% if value.description %}
         <div class="learning-content__description">{{ value.description|richtext }}</div>
     {% endif %}
@@ -15,9 +17,17 @@
     {% for block in value.extras %}
         {% if block.block_type == 'image' and block.value %}
             {% image block.value fill-420x280 as img %}
-            <img src="{{ img.url }}" alt="{{ value.title }}" class="learning-content__extra-image">
+            <img src="{{ img.url }}" alt="" class="learning-content__extra-image">
         {% elif block.block_type == 'video' and block.value.media %}
             <div class="learning-content__video">{% include_block block %}</div>
+        {% elif block.block_type == 'embed' and block.value %}
+            <div class="learning-content__video learning-content__video--embed">
+                {% if block.value.html %}
+                    {% include_block block %}
+                {% else %}
+                    <a href="{{ block.value.url }}" rel="noopener noreferrer" target="_blank">{{ block.value.url }}</a>
+                {% endif %}
+            </div>
         {% endif %}
     {% endfor %}
 

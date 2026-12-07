@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.urls import reverse
 from wagtail.models import Page
@@ -616,3 +618,192 @@ def test_search_full_page_without_htmx(client):
     assert response.status_code == 200
     assert "<!DOCTYPE html>" in content
     assert "Registration" in content
+
+
+@pytest.mark.django_db
+def test_index_shows_public_category_name(client):
+    _setup_center()
+    LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)",
+        public_name="Grundlagen",
+        permission_level=_level(),
+    )
+
+    content = client.get(reverse("learning_nuggets:index")).content.decode()
+
+    assert '<span class="learning-category__name">Grundlagen</span>' in content
+    assert "Grundlagen (T/I/M)" not in content
+
+
+@pytest.mark.django_db
+def test_category_page_shows_public_category_name(client):
+    _setup_center()
+    LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)", public_name="Grundlagen", slug="grundlagen"
+    )
+
+    content = client.get(
+        reverse("learning_nuggets:category", kwargs={"category_slug": "grundlagen"})
+    ).content.decode()
+
+    assert re.search(r'u-spacer-bottom">\s*Grundlagen\s*</h2>', content)
+    assert "Grundlagen (T/I/M)" not in content
+
+
+@pytest.mark.django_db
+def test_nugget_page_does_not_repeat_page_title_as_section_heading(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Profil einrichten",
+        "profil-einrichten",
+        [{"title": "Profil einrichten", "description": "<p>Text</p>"}],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={
+                "category_slug": "participants",
+                "nugget_slug": "profil-einrichten",
+            },
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    page_title = (
+        '<h2 class="learning-content__title learning-content__title--lg">'
+        "Profil einrichten</h2>"
+    )
+    section_heading = (
+        '<h3 class="learning-content__title learning-content__title--md">'
+        "Profil einrichten</h3>"
+    )
+    assert content.count(page_title) == 1
+    assert section_heading not in content
+
+
+@pytest.mark.django_db
+def test_nugget_page_renders_distinct_section_heading(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Profil einrichten",
+        "profil-einrichten",
+        [{"title": "Erster Schritt", "description": "<p>Text</p>"}],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={
+                "category_slug": "participants",
+                "nugget_slug": "profil-einrichten",
+            },
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert (
+        '<h3 class="learning-content__title learning-content__title--md">'
+        "Erster Schritt</h3>" in content
+    )
+
+
+@pytest.mark.django_db
+def test_nugget_page_renders_no_section_heading_without_block_title(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Profil einrichten",
+        "profil-einrichten",
+        [{"description": "<p>Text</p>"}],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={
+                "category_slug": "participants",
+                "nugget_slug": "profil-einrichten",
+            },
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert "learning-content__title--md" not in content
+    assert "Text" in content
+
+
+@pytest.mark.django_db
+def test_nugget_page_renders_video_embed(client, mocker):
+    mocker.patch(
+        "wagtail.embeds.blocks.embed_to_frontend_html",
+        return_value=(
+            '<div class="responsive-object">'
+            '<iframe src="https://www.youtube.com/embed/abc123"></iframe>'
+            "</div>"
+        ),
+    )
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Video",
+        "video",
+        [
+            {
+                "extras": [
+                    ("embed", "https://www.youtube.com/watch?v=abc123"),
+                ]
+            }
+        ],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={"category_slug": "participants", "nugget_slug": "video"},
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert "learning-content__video--embed" in content
+    assert "https://www.youtube.com/embed/abc123" in content
+
+
+@pytest.mark.django_db
+def test_nugget_page_links_to_video_if_embed_fails(client, mocker):
+    mocker.patch("wagtail.embeds.blocks.embed_to_frontend_html", return_value="")
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Video",
+        "video",
+        [
+            {
+                "extras": [
+                    ("embed", "https://www.youtube.com/watch?v=abc123"),
+                ]
+            }
+        ],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={"category_slug": "participants", "nugget_slug": "video"},
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert 'href="https://www.youtube.com/watch?v=abc123"' in content
