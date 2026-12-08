@@ -10,6 +10,7 @@ import '../../../apps/moderatorremark/assets/idea_remarks.js'
 import '../../../apps/newsletters/assets/dynamic_fields.js'
 import '../../../apps/mapideas/assets/js/map_list_view.js'
 import '../../../apps/contrib/assets/js/list_accordion_scroll.js'
+import '../../../apps/notifications/assets/js/notifications.js'
 import '../../../apps/users/assets/js/auth_modal.js'
 
 // expose react components

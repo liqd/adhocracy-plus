@@ -5,11 +5,14 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.http import HttpResponse
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
+from django.utils.translation import ngettext
 from django.views.generic import UpdateView
 from django.views.generic import View
 from guest_user.functions import is_guest_user
@@ -18,6 +21,7 @@ from guest_user.mixins import RegularUserRequiredMixin
 from adhocracy4.projects.models import Project
 from apps.userdashboard.views import UserDashboardNotificationsBaseView
 
+from .constants import NOTIFICATION_SECTIONS
 from .forms import NotificationSettingsForm
 from .models import Notification
 from .models import NotificationSettings
@@ -111,6 +115,110 @@ class MarkNotificationAsReadView(LoginRequiredMixin, View):
 
         messages.success(request, "Notification marked as read")
         return redirect(request.META.get("HTTP_REFERER", "home"))
+
+
+class NotificationDeleteMixin:
+    """Shared response handling for notification deletion endpoints."""
+
+    http_method_names = ["post"]
+
+    def _page_numbers(self, request):
+        return {
+            "interactions_page": request.POST.get("interactions_page"),
+            "projects_page": request.POST.get("projects_page"),
+        }
+
+    def _render_notifications_response(self, request, alert_message, undo_url=None):
+        context = self._get_notifications_context(self._page_numbers(request))
+        total_count = (
+            context["interactions_total_count"] + context["projects_total_count"]
+        )
+        context["alert_message"] = alert_message
+        context["alert_undo_url"] = undo_url
+        context["alert_empty_message"] = (
+            gettext("You have no notifications.") if total_count == 0 else None
+        )
+        response = render(
+            request,
+            "a4_candy_notifications/_notifications_response.html",
+            context,
+        )
+        response["HX-Trigger"] = "updateNotificationCount"
+        return response
+
+
+class DeleteNotificationView(
+    NotificationDeleteMixin, UserDashboardNotificationsBaseView
+):
+    """Soft-delete a single notification belonging to the current user."""
+
+    def post(self, request, *args, **kwargs):
+        notification = get_object_or_404(
+            Notification.objects.for_user(request.user), id=kwargs["pk"]
+        )
+        notification.soft_delete()
+
+        message = gettext("Notification deleted")
+        if request.headers.get("HX-Request"):
+            return self._render_notifications_response(
+                request,
+                message,
+                undo_url=reverse("undo_delete_notification", args=[notification.pk]),
+            )
+
+        messages.success(request, message)
+        return redirect("userdashboard-notifications")
+
+
+class UndoDeleteNotificationView(
+    NotificationDeleteMixin, UserDashboardNotificationsBaseView
+):
+    """Restore a notification the current user has just deleted."""
+
+    def post(self, request, *args, **kwargs):
+        notification = get_object_or_404(
+            Notification.all_objects,
+            id=kwargs["pk"],
+            recipient=request.user,
+            deleted_at__isnull=False,
+        )
+        notification.restore()
+
+        message = gettext("Notification restored")
+        if request.headers.get("HX-Request"):
+            return self._render_notifications_response(request, message)
+
+        messages.success(request, message)
+        return redirect("userdashboard-notifications")
+
+
+class DeleteAllNotificationsView(
+    NotificationDeleteMixin, UserDashboardNotificationsBaseView
+):
+    """Soft-delete all notifications in one page section."""
+
+    def post(self, request, *args, **kwargs):
+        section = request.POST.get("section", "")
+        if section not in NOTIFICATION_SECTIONS:
+            return HttpResponseBadRequest("Invalid notification section")
+
+        notifications = get_notifications_by_section(
+            Notification.objects.for_user(request.user), section
+        )
+        count = notifications.count()
+        notifications.update(deleted_at=timezone.now())
+
+        message = ngettext(
+            "%(count)s notification deleted",
+            "%(count)s notifications deleted",
+            count,
+        ) % {"count": count}
+
+        if request.headers.get("HX-Request"):
+            return self._render_notifications_response(request, message)
+
+        messages.success(request, message)
+        return redirect("userdashboard-notifications")
 
 
 class NotificationCountPartialView(UserDashboardNotificationsBaseView):

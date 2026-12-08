@@ -133,8 +133,9 @@ class UserDashboardNotificationsBaseView(UserDashboardBaseMixin):
 
     paginate_by = 10
 
-    def _get_notifications_context(self):
+    def _get_notifications_context(self, page_numbers=None):
         """Shared context logic used by both full and partial views"""
+        page_numbers = page_numbers or {}
         context = {}
 
         # Translated strings
@@ -171,20 +172,32 @@ class UserDashboardNotificationsBaseView(UserDashboardBaseMixin):
         context["interactions_unread_count"] = interactions.filter(read=False).count()
         context["projects_unread_count"] = followed_projects.filter(read=False).count()
 
+        # Total counts (used for delete-all actions)
+        context["interactions_total_count"] = interactions.count()
+        context["projects_total_count"] = followed_projects.count()
+
         # Pagination
         context["interactions_page"] = self._paginate_queryset(
-            interactions, page_param="interactions_page"
+            interactions,
+            page_param="interactions_page",
+            page_number=page_numbers.get("interactions_page"),
         )
         context["projects_page"] = self._paginate_queryset(
-            followed_projects, page_param="projects_page"
+            followed_projects,
+            page_param="projects_page",
+            page_number=page_numbers.get("projects_page"),
         )
+
+        context["interactions_page_number"] = context["interactions_page"].number
+        context["projects_page_number"] = context["projects_page"].number
 
         return context
 
-    def _paginate_queryset(self, queryset, page_param):
+    def _paginate_queryset(self, queryset, page_param, page_number=None):
         """Helper method to paginate querysets."""
         paginator = Paginator(queryset, self.paginate_by)
-        page_number = self.request.GET.get(page_param, 1)
+        if page_number in (None, ""):
+            page_number = self.request.GET.get(page_param, 1)
         return paginator.get_page(page_number)
 
 
@@ -237,6 +250,9 @@ class UserDashboardNotificationsPartialView(UserDashboardNotificationsBaseView):
             "title": full_context.get("interactions_title"),
             "description": full_context.get("interactions_description"),
             "unread_count": full_context.get("interactions_unread_count"),
+            "total_count": full_context.get("interactions_total_count"),
+            "interactions_page_number": full_context.get("interactions_page_number"),
+            "projects_page_number": full_context.get("projects_page_number"),
             "notifications_list": full_context.get("interactions_page").object_list,
             "page_obj": full_context.get("interactions_page"),
             "param_name": "interactions_page",
@@ -255,6 +271,9 @@ class UserDashboardNotificationsPartialView(UserDashboardNotificationsBaseView):
             "title": full_context.get("projects_title"),
             "description": full_context.get("projects_description"),
             "unread_count": full_context.get("projects_unread_count"),
+            "total_count": full_context.get("projects_total_count"),
+            "interactions_page_number": full_context.get("interactions_page_number"),
+            "projects_page_number": full_context.get("projects_page_number"),
             "notifications_list": full_context.get("projects_page").object_list,
             "page_obj": full_context.get("projects_page"),
             "param_name": "projects_page",

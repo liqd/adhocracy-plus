@@ -29,14 +29,14 @@ def _project_already_notified(project, notification_type) -> bool:
     notification (and sends the email), later runs skip it so every project
     is only notified once.
     """
-    return Notification.objects.filter(
+    return Notification.all_objects.filter(
         project=project, notification_type=notification_type
     ).exists()
 
 
 def _event_already_notified(event) -> bool:
     """True if an upcoming-event notification already exists for the event."""
-    return Notification.objects.filter(
+    return Notification.all_objects.filter(
         notification_type=NotificationType.EVENT_SOON,
         target_url=event.get_absolute_url(),
     ).exists()

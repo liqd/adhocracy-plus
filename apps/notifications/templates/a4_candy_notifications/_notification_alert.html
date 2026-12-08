@@ -1,0 +1,5 @@
+{% load i18n %}
+
+<ul hx-swap-oob="innerHTML:#notifications-alert-container">
+    {% include "includes/alert.html" with alert_type="success" alert_message=alert_message alert_autodismiss=True alert_dismissible=True alert_actions_template="a4_candy_notifications/_notification_alert_actions.html" %}
+</ul>

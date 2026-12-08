@@ -13,14 +13,71 @@
 
     <div class="container mt-4">
         <div class="row">
-            <div class="col-lg-10 mx-auto" 
-                 id="notifications-container"
-                 hx-get="{% url 'userdashboard-notifications-partial' %}"
-                 hx-trigger="load">
-                 
-                <div class="text-center py-4">
-                    <i class="fas fa-spinner fa-spin"></i>
-                    {% trans 'Loading notifications...' %}
+            <div class="col-lg-10 mx-auto">
+                <ul
+                    id="notifications-alert-container"
+                    class="messages notification-alerts"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"></ul>
+
+                <div
+                    id="notifications-container"
+                    hx-get="{% url 'userdashboard-notifications-partial' %}"
+                    hx-trigger="load"
+                    data-error-message="{% trans 'Something went wrong. Please try again.' %}">
+
+                    <div class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        {% trans 'Loading notifications...' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div
+        id="notifications-live-region"
+        class="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"></div>
+
+    <div class="modal fade" id="delete-all-notifications-modal" tabindex="-1" role="dialog"
+         aria-labelledby="delete-all-notifications-title" aria-describedby="delete-all-notifications-description" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered notification-delete-modal" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="delete-all-notifications-title" class="mb-0">
+                        {% trans 'Delete all notifications' %}
+                    </h2>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}">
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p id="delete-all-notifications-description" class="u-text--gray mb-0" data-delete-all-description></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="cancel-button btn--none" data-bs-dismiss="modal">
+                        {% trans 'Cancel' %}
+                    </button>
+                    <form
+                        id="delete-all-notifications-form"
+                        method="post"
+                        action="{% url 'delete_all_notifications' %}"
+                        hx-post="{% url 'delete_all_notifications' %}"
+                        hx-target="#notifications-container"
+                        hx-swap="innerHTML"
+                        class="m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" data-delete-all-section>
+                        <input type="hidden" name="interactions_page" data-delete-all-interactions-page>
+                        <input type="hidden" name="projects_page" data-delete-all-projects-page>
+                        <button type="submit" class="submit-button btn--danger-light">
+                            {% trans 'Delete all' %}
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

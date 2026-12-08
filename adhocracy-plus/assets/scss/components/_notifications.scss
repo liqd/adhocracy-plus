@@ -46,3 +46,53 @@ $light-blue: "#DFF6FF";
     margin-right: -4px;
     margin-top: -4px;
 }
+
+.notification-delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: $text-color-gray;
+
+    &:hover,
+    &:focus,
+    &:active {
+        color: $brand-danger;
+    }
+}
+
+.notification-delete-all-btn {
+    min-height: 44px;
+}
+
+.notification-undo-btn {
+    min-height: 0;
+    padding: 0;
+    vertical-align: baseline;
+}
+
+.notification-delete-modal {
+    max-width: 24rem;
+
+    .modal-header {
+        padding: 0.75rem 1rem 0.5rem;
+    }
+
+    .modal-body {
+        padding: 0.5rem 1rem 0.75rem;
+    }
+
+    .modal-footer {
+        padding: 0.5rem 1rem 0.75rem;
+    }
+}
+
+.notification-alerts:not(:empty) {
+    margin-bottom: 1rem;
+}
+
+.notification-alerts .alert:focus {
+    outline: none;
+}

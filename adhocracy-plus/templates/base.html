@@ -72,11 +72,7 @@
               <div class="col">
                 <ul class="messages">
                     {% for message in messages %}
-                    <li class="alert alert--{{ message.tags }}">
-                        <div class="container">
-                            {{ message }}
-                        </div>
-                    </li>
+                        {% include "includes/alert.html" with alert_type=message.tags alert_message=message alert_content_class="container" %}
                     {% endfor %}
                 </ul>
               </div>

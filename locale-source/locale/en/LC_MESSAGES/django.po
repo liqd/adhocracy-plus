@@ -8302,3 +8302,54 @@ msgstr "Or continue with"
 #: adhocracy-plus/templates/socialaccount/snippets/provider_list.html:17
 msgid "Login with"
 msgstr "Login with"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all"
+msgstr "Delete all"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all notifications"
+msgstr "Delete all notifications"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#, python-format
+msgid "Delete all notifications: %(section)s"
+msgstr "Delete all notifications: %(section)s"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#, python-format
+msgid "Delete %(counter)s notification? This cannot be undone."
+msgid_plural "Delete all %(counter)s notifications? This cannot be undone."
+msgstr[0] "Delete %(counter)s notification? This cannot be undone."
+msgstr[1] "Delete all %(counter)s notifications? This cannot be undone."
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_list.html
+msgid "Delete notification:"
+msgstr "Delete notification:"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_alert_actions.html
+msgid "Undo"
+msgstr "Undo"
+
+#: apps/notifications/views.py
+msgid "You have no notifications."
+msgstr "You have no notifications."
+
+#: apps/notifications/views.py
+msgid "Notification deleted"
+msgstr "Notification deleted"
+
+#: apps/notifications/views.py
+msgid "Notification restored"
+msgstr "Notification restored"
+
+#: apps/notifications/views.py
+#, python-format
+msgid "%(count)s notification deleted"
+msgid_plural "%(count)s notifications deleted"
+msgstr[0] "%(count)s notification deleted"
+msgstr[1] "%(count)s notifications deleted"
+
+#: apps/userdashboard/templates/a4_candy_userdashboard/userdashboard_notifications.html
+msgid "Something went wrong. Please try again."
+msgstr "Something went wrong. Please try again."

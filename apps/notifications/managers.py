@@ -3,6 +3,9 @@ from django.db import models
 
 class NotificationManager(models.Manager):
 
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
     def for_user(self, user):
         return self.filter(recipient=user)
 

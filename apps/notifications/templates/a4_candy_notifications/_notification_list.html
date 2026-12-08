@@ -1,7 +1,7 @@
 {% load i18n notification_tags %}
 
 {% if notifications %}
-            
+
     <ul class="list-group list-group-flush">
         {% for notification in notifications %}
         <li class="list-group-item border-0 py-3 {% if notification.read %}read-notification{% endif %} p-0">
@@ -20,6 +20,25 @@
                     </p>
                     <small class="text-muted">{{ notification.created|date:"d.m.Y" }}</small>
                 </div>
+                {% if not is_preview_list %}
+                <form
+                    method="post"
+                    action="{% url 'delete_notification' notification.pk %}"
+                    hx-post="{% url 'delete_notification' notification.pk %}"
+                    hx-target="#notifications-container"
+                    hx-swap="innerHTML"
+                    class="m-0 flex-shrink-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="interactions_page" value="{{ interactions_page_number|default:1 }}">
+                    <input type="hidden" name="projects_page" value="{{ projects_page_number|default:1 }}">
+                    <button
+                        type="submit"
+                        class="btn btn--none notification-delete-btn"
+                        aria-label="{% translate 'Delete notification:' %} {{ notification|render_notification_with_links|striptags }}">
+                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                    </button>
+                </form>
+                {% endif %}
             </div>
         </li>
         {% endfor %}
@@ -27,6 +46,6 @@
 {% else %}
     <div class="text-center py-5">
         <i class="fas {{ empty_icon }} fa-2x text-muted mb-3"></i>
-        <p class="text-muted">{% translate empty_message %}</p>
+        <p class="text-muted">{{ empty_message }}</p>
     </div>
 {% endif %}
