@@ -26,16 +26,16 @@
             <div class="learning-content__video learning-content__video--embed">
                 {% if block.value.html %}
                     {# Keep the provider HTML inert until the user consents. #}
-                    <div class="video-wall">
-                        <strong>{% translate 'External video' %}</strong>
-                        <p>
+                    <div class="learning-video-consent">
+                        <strong class="learning-video-consent__title">{% translate 'External video' %}</strong>
+                        <p class="learning-video-consent__text">
                             {% translate 'To protect your data, the video is only loaded after you click play.' %}
                         </p>
-                        <a class="video-link"
+                        <a class="learning-video-consent__link"
                            href="{{ block.value.url }}"
                            rel="noopener noreferrer"
                            target="_blank">{% translate 'Link to video:' %} {{ block.value.url }}</a>
-                        <button type="button" class="video-wall__play">{% translate 'Play video' %}</button>
+                        <button type="button" class="learning-video-consent__play">{% translate 'Play video' %}</button>
                     </div>
                     <template>{{ block.value.html }}</template>
                 {% else %}

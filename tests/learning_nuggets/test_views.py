@@ -775,7 +775,7 @@ def test_nugget_page_renders_video_embed(client, mocker):
     ).content.decode()
 
     assert "learning-content__video--embed" in content
-    assert "video-wall__play" in content
+    assert "learning-video-consent__play" in content
     assert "https://www.youtube.com/watch?v=abc123" in content
     # The provider HTML stays inert inside a template until the user consents.
     assert re.search(

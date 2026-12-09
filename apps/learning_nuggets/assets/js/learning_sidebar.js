@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // made before the play button is clicked. Delegation also covers content
   // loaded into the sidebar via htmx.
   document.addEventListener('click', function (event) {
-    const button = event.target.closest('.video-wall__play')
+    const button = event.target.closest('.learning-video-consent__play')
     if (!button) {
       return
     }

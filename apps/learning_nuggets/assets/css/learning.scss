@@ -439,13 +439,41 @@ $learning-content-width: 428px;
 }
 
 // Embeds are rendered as a consent wall until the user plays the video.
-.learning-content__video--embed {
-  max-width: 430px;
+.learning-video-consent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $spacer;
+  padding: 1.5 * $spacer;
+  background-color: $gray;
+  color: $white;
 
-  .video-wall {
-    min-height: 0;
-    max-width: 100%;
+  &__title {
+    font-size: 1.1rem;
   }
+
+  &__text {
+    margin: 0;
+  }
+
+  &__link {
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+  }
+
+  &__play {
+    padding: 0.5 * $spacer $spacer;
+    border: 0;
+    background-color: $brand-info;
+    color: $white;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+}
+
+.learning-content__video--embed {
+  max-width: $learning-content-width;
 }
 
 @media screen and (max-width: $breakpoint) {
