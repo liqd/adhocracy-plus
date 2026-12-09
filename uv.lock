@@ -85,7 +85,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "adhocracy4", git = "https://github.com/liqd/adhocracy4.git?rev=e131e837bb0b0c101aed5dced05d84ef8f3a8fb5" },
+    { name = "adhocracy4", git = "https://github.com/liqd/adhocracy4.git?rev=main" },
     { name = "brotli", specifier = "==1.2.1" },
     { name = "celery", specifier = "==5.6.3" },
     { name = "django", specifier = "==5.2.19" },
@@ -156,8 +156,8 @@ dev = [
 
 [[package]]
 name = "adhocracy4"
-version = "2611.4.dev8+ge131e837b"
-source = { git = "https://github.com/liqd/adhocracy4.git?rev=e131e837bb0b0c101aed5dced05d84ef8f3a8fb5#e131e837bb0b0c101aed5dced05d84ef8f3a8fb5" }
+version = "2611.4.dev6+gb9bf39c1e"
+source = { git = "https://github.com/liqd/adhocracy4.git?rev=main#b9bf39c1e81635d9ec2f4233046ad07e5ebf79cf" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "bleach", extra = ["css"] },
