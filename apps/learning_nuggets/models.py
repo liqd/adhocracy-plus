@@ -85,7 +85,7 @@ class LearningCategory(models.Model):
 
     def save(self, *args, update_fields=None, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.public_name or self.name)
+            base_slug = slugify(self.public_name) or slugify(self.name)
             unique_slug = base_slug
             counter = 1
 

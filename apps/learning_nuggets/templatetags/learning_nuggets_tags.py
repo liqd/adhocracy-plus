@@ -19,3 +19,14 @@ def get_first_nugget_image(nugget, rendition_spec):
 def filter_by_block_type(blocks, block_type):
     """Filters StreamField blocks by their block_type."""
     return [block for block in blocks if block.block_type == block_type and block.value]
+
+
+@register.filter
+def same_heading(value, other):
+    """Compare two headings ignoring case and whitespace, but not diacritics.
+
+    ``slugify`` would also drop umlauts and punctuation, so distinct headings
+    such as "Fördern" and "Fordern" would be treated as equal.
+    """
+    normalised = " ".join(str(value or "").split()).casefold()
+    return normalised == " ".join(str(other or "").split()).casefold()

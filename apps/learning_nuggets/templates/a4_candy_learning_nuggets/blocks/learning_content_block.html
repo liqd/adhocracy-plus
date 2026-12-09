@@ -1,7 +1,7 @@
 {% load i18n wagtailcore_tags wagtailimages_tags learning_nuggets_tags %}
 
 <article class="learning-content">
-    {% if value.title and value.title|slugify != nugget_title|slugify %}
+    {% if value.title and not value.title|same_heading:nugget_title %}
         <h3 class="learning-content__title learning-content__title--md">{{ value.title }}</h3>
     {% endif %}
 

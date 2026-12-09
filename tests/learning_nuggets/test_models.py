@@ -32,6 +32,13 @@ def test_learning_category_slug_uses_public_name():
 
 
 @pytest.mark.django_db
+def test_learning_category_slug_falls_back_to_internal_name():
+    category = LearningCategory.objects.create(name="Basics", public_name="基础")
+
+    assert category.slug == "basics"
+
+
+@pytest.mark.django_db
 def test_learning_category_keeps_slug_when_public_name_is_added():
     category = LearningCategory.objects.create(name="Grundlagen (T/I/M)")
     original_slug = category.slug

@@ -1,3 +1,4 @@
+import re
 from html import unescape
 
 from django.core.exceptions import ValidationError
@@ -49,6 +50,22 @@ class LearningExtrasBlock(blocks.StreamBlock):
         help_text = "Add optional media or documents as needed."
 
 
+RICH_TEXT_MEDIA_RE = re.compile(r"<(?:img|embed|iframe|video|audio)\b", re.IGNORECASE)
+
+
+def _has_renderable_extras(extras):
+    """Return whether an extras stream renders anything on the page."""
+    for child in extras or []:
+        if child.block_type == "video":
+            # The video template only renders with a selected media file or a
+            # transcript; title and description are shown within the media block.
+            if child.value.get("media") or child.value.get("transcript"):
+                return True
+        elif child.value:
+            return True
+    return False
+
+
 class LearningContentBlock(blocks.StructBlock):
     title = blocks.CharBlock(
         required=False,
@@ -85,18 +102,18 @@ class LearningContentBlock(blocks.StructBlock):
         value = super().clean(value)
 
         description = value.get("description")
-        description_text = ""
-        if description:
-            description_text = unescape(strip_tags(str(description))).replace(
-                "\xa0", " "
-            )
+        description_html = str(description) if description else ""
+        description_text = unescape(strip_tags(description_html)).replace("\xa0", " ")
 
-        has_text = bool((value.get("title") or "").strip()) or bool(
-            description_text.strip()
+        has_text = (
+            bool((value.get("title") or "").strip())
+            or bool(description_text.strip())
+            or bool(RICH_TEXT_MEDIA_RE.search(description_html))
         )
 
-        if not has_text and not value.get("thumbnail") and not value.get("extras"):
-            raise ValidationError(_("Please add some content to this block."))
+        if not has_text and not value.get("thumbnail"):
+            if not _has_renderable_extras(value.get("extras")):
+                raise ValidationError(_("Please add some content to this block."))
 
         return value
 

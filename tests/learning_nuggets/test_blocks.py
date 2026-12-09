@@ -42,6 +42,31 @@ def test_learning_content_block_accepts_a_description_only():
     assert value["description"].source == "<p>Text</p>"
 
 
+def test_learning_content_block_accepts_a_description_with_only_an_image():
+    block = LearningContentBlock()
+    value = block.clean(
+        block.to_python({"description": '<img src="/media/image.png" alt="">'})
+    )
+
+    assert value["description"].source == '<img src="/media/image.png" alt="">'
+
+
+def test_learning_content_block_rejects_an_empty_video_extra():
+    block = LearningContentBlock()
+
+    with pytest.raises(ValidationError):
+        block.clean(block.to_python({"extras": [("video", {"title": "Intro"})]}))
+
+
+def test_learning_content_block_accepts_a_video_extra_with_transcript():
+    block = LearningContentBlock()
+    value = block.clean(
+        block.to_python({"extras": [("video", {"transcript": "<p>Text</p>"})]})
+    )
+
+    assert value["extras"][0].block_type == "video"
+
+
 def test_learning_content_block_accepts_a_title_only():
     block = LearningContentBlock()
     value = block.clean(block.to_python({"title": "Erster Schritt"}))

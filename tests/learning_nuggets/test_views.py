@@ -816,6 +816,32 @@ def test_nugget_page_links_to_video_if_embed_fails(client, mocker):
 
 
 @pytest.mark.django_db
+def test_distinct_section_heading_with_diacritics_is_rendered(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(name="Participants")
+    _add_nugget(
+        center,
+        category,
+        "Fordern",
+        "fordern",
+        [{"title": "Fördern", "description": "<p>Text</p>"}],
+    )
+
+    content = client.get(
+        reverse(
+            "learning_nuggets:nugget-detail",
+            kwargs={"category_slug": "participants", "nugget_slug": "fordern"},
+        ),
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert (
+        '<h3 class="learning-content__title learning-content__title--md">'
+        "Fördern</h3>" in content
+    )
+
+
+@pytest.mark.django_db
 def test_full_page_includes_consent_assets_once(client):
     _setup_center()
 
