@@ -1,5 +1,11 @@
 from django import template
+from django.core import signing
+from django.urls import reverse
+from wagtail.embeds.embeds import get_embed
+from wagtail.embeds.exceptions import EmbedException
 from wagtail.images.shortcuts import get_rendition_or_not_found
+
+from apps.learning_nuggets.views import EMBED_THUMBNAIL_SALT
 
 register = template.Library()
 
@@ -30,3 +36,22 @@ def same_heading(value, other):
     """
     normalised = " ".join(str(value or "").split()).casefold()
     return normalised == " ".join(str(other or "").split()).casefold()
+
+
+@register.simple_tag
+def embed_thumbnail_url(url):
+    """Return a same-origin proxy URL for the video's preview image."""
+    if not url:
+        return ""
+
+    try:
+        embed = get_embed(url)
+    except EmbedException:
+        return ""
+
+    thumbnail_url = getattr(embed, "thumbnail_url", None)
+    if not thumbnail_url:
+        return ""
+
+    token = signing.dumps(thumbnail_url, salt=EMBED_THUMBNAIL_SALT)
+    return reverse("learning_nuggets:embed-thumbnail", kwargs={"token": token})

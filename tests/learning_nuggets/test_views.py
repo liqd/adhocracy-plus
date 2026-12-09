@@ -1,4 +1,5 @@
 import re
+from types import SimpleNamespace
 
 import pytest
 from django.urls import reverse
@@ -750,6 +751,12 @@ def test_nugget_page_renders_video_embed(client, mocker):
             '<div><iframe src="https://www.youtube.com/embed/abc123"></iframe></div>'
         ),
     )
+    mocker.patch(
+        "apps.learning_nuggets.templatetags.learning_nuggets_tags.get_embed",
+        return_value=SimpleNamespace(
+            thumbnail_url="https://i.ytimg.com/vi/abc123/hqdefault.jpg"
+        ),
+    )
     center = _setup_center()
     category = LearningCategory.objects.create(name="Participants")
     _add_nugget(
@@ -776,6 +783,8 @@ def test_nugget_page_renders_video_embed(client, mocker):
 
     assert "learning-content__video--embed" in content
     assert "learning-video-consent__play" in content
+    assert "learning-video-consent__thumbnail" in content
+    assert "/learning-center/embed-thumbnail/" in content
     assert "https://www.youtube.com/watch?v=abc123" in content
     # The provider HTML stays inert inside a template until the user consents.
     assert re.search(

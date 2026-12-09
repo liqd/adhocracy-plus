@@ -1,17 +1,31 @@
 import difflib
+import hashlib
 import re
+import urllib.error
+import urllib.request
 from html import unescape
+from urllib.parse import urlparse
 
+from django.core import signing
+from django.core.cache import cache
 from django.http import Http404
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
+from django.views.decorators.http import require_GET
 from django.views.generic import DetailView
 from django.views.generic import ListView
 
 from .models import LearningCategory
 from .models import LearningCenterPage
 from .models import LearningNuggetPage
+
+EMBED_THUMBNAIL_SALT = "learning-nuggets-embed-thumbnail"
+EMBED_THUMBNAIL_TIMEOUT = 5
+EMBED_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
+EMBED_THUMBNAIL_CACHE_SECONDS = 60 * 60 * 24 * 7
+EMBED_THUMBNAIL_CACHE_PREFIX = "learning-nuggets-embed-thumbnail:"
 
 
 def live_public_nuggets():
@@ -398,3 +412,53 @@ class LearningNuggetView(HtmxTemplateMixin, DetailView):
             slug=self.kwargs["nugget_slug"],
             category=category,
         )
+
+
+def _fetch_embed_thumbnail(url):
+    """Fetch a provider preview image server-side, or return ``None``."""
+    request = urllib.request.Request(url, headers={"User-Agent": "adhocracy-plus"})
+    try:
+        with urllib.request.urlopen(
+            request, timeout=EMBED_THUMBNAIL_TIMEOUT
+        ) as response:
+            content_type = response.headers.get_content_type()
+            if not content_type.startswith("image/"):
+                return None
+            content = response.read(EMBED_THUMBNAIL_MAX_BYTES + 1)
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+    if len(content) > EMBED_THUMBNAIL_MAX_BYTES:
+        return None
+    return content, content_type
+
+
+@require_GET
+def embed_thumbnail(request, token):
+    """Serve a provider preview image from our own origin.
+
+    The signed token contains the thumbnail URL returned by the provider's
+    oEmbed endpoint. Proxying it keeps the browser from contacting YouTube or
+    Vimeo before the user consents to loading the video.
+    """
+    try:
+        url = signing.loads(token, salt=EMBED_THUMBNAIL_SALT)
+    except signing.BadSignature:
+        raise Http404
+
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise Http404
+
+    cache_key = EMBED_THUMBNAIL_CACHE_PREFIX + hashlib.sha256(url.encode()).hexdigest()
+    cached = cache.get(cache_key)
+    if cached is None:
+        cached = _fetch_embed_thumbnail(url)
+        if cached is None:
+            raise Http404
+        cache.set(cache_key, cached, EMBED_THUMBNAIL_CACHE_SECONDS)
+
+    content, content_type = cached
+    response = HttpResponse(content, content_type=content_type)
+    response["Cache-Control"] = f"public, max-age={EMBED_THUMBNAIL_CACHE_SECONDS}"
+    return response

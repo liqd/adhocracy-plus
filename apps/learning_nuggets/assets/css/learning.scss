@@ -440,13 +440,24 @@ $learning-content-width: 428px;
 
 // Embeds are rendered as a consent wall until the user plays the video.
 .learning-video-consent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: $spacer;
-  padding: 1.5 * $spacer;
   background-color: $gray;
   color: $white;
+
+  &__thumbnail {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $spacer;
+    padding: 1.5 * $spacer;
+  }
 
   &__title {
     font-size: 1.1rem;
