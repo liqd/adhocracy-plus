@@ -7,7 +7,7 @@
 
     {% if value.thumbnail %}
         {% image value.thumbnail fill-420x280 as thumb %}
-        <img src="{{ thumb.url }}" alt="" class="learning-content__thumbnail">
+        <img src="{{ thumb.url }}" alt="{{ thumb.alt }}" class="learning-content__thumbnail">
     {% endif %}
 
     {% if value.description %}
@@ -17,11 +17,11 @@
     {% for block in value.extras %}
         {% if block.block_type == 'image' and block.value %}
             {% image block.value fill-420x280 as img %}
-            <img src="{{ img.url }}"
-                 alt="{{ nugget_title|default:value.title }}"
-                 class="learning-content__extra-image">
-        {% elif block.block_type == 'video' and block.value.media %}
-            <div class="learning-content__video">{% include_block block %}</div>
+            <img src="{{ img.url }}" alt="{{ img.alt }}" class="learning-content__extra-image">
+        {% elif block.block_type == 'video' %}
+            {% if block.value.media or block.value.transcript %}
+                <div class="learning-content__video">{% include_block block %}</div>
+            {% endif %}
         {% elif block.block_type == 'embed' and block.value %}
             <div class="learning-content__video learning-content__video--embed">
                 {% if block.value.html %}

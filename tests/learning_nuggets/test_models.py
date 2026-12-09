@@ -32,6 +32,28 @@ def test_learning_category_slug_uses_public_name():
 
 
 @pytest.mark.django_db
+def test_learning_category_slug_is_limited_to_field_length():
+    category = LearningCategory.objects.create(
+        name="Basics",
+        public_name="A practical introduction to online public participation",
+    )
+
+    assert len(category.slug) <= 50
+    assert category.slug.startswith("a-practical-introduction")
+
+
+@pytest.mark.django_db
+def test_learning_category_slug_keeps_collision_suffix_within_field_length():
+    public_name = "A practical introduction to online public participation"
+    first = LearningCategory.objects.create(name="Basics", public_name=public_name)
+    second = LearningCategory.objects.create(name="Advanced", public_name=public_name)
+
+    assert second.slug != first.slug
+    assert second.slug.endswith("-1")
+    assert len(second.slug) <= 50
+
+
+@pytest.mark.django_db
 def test_learning_category_slug_falls_back_to_internal_name():
     category = LearningCategory.objects.create(name="Basics", public_name="基础")
 

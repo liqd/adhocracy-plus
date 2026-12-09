@@ -86,11 +86,13 @@ class LearningCategory(models.Model):
     def save(self, *args, update_fields=None, **kwargs):
         if not self.slug:
             base_slug = slugify(self.public_name) or slugify(self.name)
-            unique_slug = base_slug
+            max_length = self._meta.get_field("slug").max_length
+            unique_slug = base_slug[:max_length]
             counter = 1
 
             while LearningCategory.objects.filter(slug=unique_slug).exists():
-                unique_slug = f"{base_slug}-{counter}"
+                suffix = f"-{counter}"
+                unique_slug = f"{base_slug[: max_length - len(suffix)]}{suffix}"
                 counter += 1
 
             self.slug = unique_slug
