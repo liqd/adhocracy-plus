@@ -5,6 +5,10 @@ from .dev import *
 
 DEBUG = False
 
+# The container always binds port 8004, so the port suffix from dev.py would
+# be constant here too. Keep the default name (override via SESSION_COOKIE_NAME).
+SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "sessionid")
+
 for template_engine in TEMPLATES:
     template_engine["OPTIONS"]["debug"] = False
 

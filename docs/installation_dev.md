@@ -44,6 +44,20 @@ make watch
 
 Go to http://localhost:8004/ and login with admin@liqd.net | password
 
+### Run several dev servers in parallel
+
+Browsers do not scope cookies by port, so two servers on `localhost` would
+overwrite each other's `sessionid` cookie and log you out of one of them when
+you log into the other. The dev settings derive the session cookie name from
+the port the server is started on (`sessionid_8004`, `sessionid_8005`, ...), so
+use a different port per server:
+
+    make server 8005
+    make watch 8005
+    make run 127.0.0.1:8005
+
+Changing the port changes the cookie name, so you have to log in again once.
+
 ### Use Celery for task queues
 
 For a celery worker to pick up tasks you need to make sure that:
