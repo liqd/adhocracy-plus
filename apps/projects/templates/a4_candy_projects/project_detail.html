@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n rules react_follows thumbnail wagtailcore_tags a4_candy_project_tags offlineevent_tags contrib_tags ckeditor_tags static platform_breadcrumbs_tags %}
+{% load i18n rules react_follows thumbnail wagtailcore_tags a4_candy_project_tags offlineevent_tags contrib_tags ckeditor_tags platform_breadcrumbs_tags %}
 
 {% block title %}{{ project.name }} — {{ block.super }}{% endblock title %}
 
@@ -20,17 +20,6 @@
 <meta property="og:description" content="{{ project.description }}">
 {% endif %}
 {% endblock social_meta_description %}
-
-<!-- ensure cookie overlay for embedded videos -->
-{% block extra_css %}
-  {{ block.super }}
-    <link rel="stylesheet" href="{% static 'dsgvo_video_embed.css' %}" />
-{% endblock extra_css %}
-
-{% block extra_js %}
-  {{ block.super }}
-    <script type="text/javascript" src="{% static 'dsgvo_video_embed.js' %}"></script>
-{% endblock extra_js %}
 
 {% block extra_messages %}
 <div class="u-bg-light py-md-5">

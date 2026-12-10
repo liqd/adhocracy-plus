@@ -36,7 +36,23 @@ class PermissionLevel(models.Model):
 
 @register_snippet
 class LearningCategory(models.Model):
-    name = models.CharField(max_length=60)
+    name = models.CharField(
+        max_length=60,
+        verbose_name=_("Internal name"),
+        help_text=_(
+            "Internal name used in Wagtail, e.g. to tell categories with the "
+            "same public name apart."
+        ),
+    )
+    public_name = models.CharField(
+        max_length=60,
+        blank=True,
+        verbose_name=_("Public name"),
+        help_text=_(
+            "Name shown in the Learning Center. Leave empty to use the "
+            "internal name."
+        ),
+    )
     description = models.CharField(max_length=255, blank=True)
     slug = models.SlugField(unique=True, blank=True)
     permission_level = models.ForeignKey(
@@ -50,6 +66,7 @@ class LearningCategory(models.Model):
 
     panels = [
         FieldPanel("name"),
+        FieldPanel("public_name"),
         FieldPanel("description"),
         FieldPanel("slug"),
         FieldPanel("permission_level"),
@@ -61,14 +78,21 @@ class LearningCategory(models.Model):
         verbose_name = "Learning Category"
         verbose_name_plural = "Learning Categories"
 
+    @property
+    def display_name(self):
+        """Name shown in the Learning Center, falling back to the internal name."""
+        return self.public_name or self.name
+
     def save(self, *args, update_fields=None, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.name)
-            unique_slug = base_slug
+            base_slug = slugify(self.public_name) or slugify(self.name)
+            max_length = self._meta.get_field("slug").max_length
+            unique_slug = base_slug[:max_length]
             counter = 1
 
             while LearningCategory.objects.filter(slug=unique_slug).exists():
-                unique_slug = f"{base_slug}-{counter}"
+                suffix = f"-{counter}"
+                unique_slug = f"{base_slug[: max_length - len(suffix)]}{suffix}"
                 counter += 1
 
             self.slug = unique_slug

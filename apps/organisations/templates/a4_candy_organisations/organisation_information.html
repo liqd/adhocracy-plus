@@ -1,18 +1,7 @@
 {% extends 'base.html' %}
-{% load static ckeditor_tags i18n thumbnail wagtailcore_tags %}
+{% load ckeditor_tags i18n thumbnail wagtailcore_tags %}
 
-<!-- ensure cookie overlay for embedded videos -->
-{% block extra_css %}
-  {{ block.super }}
-    <link rel="stylesheet" href="{% static 'dsgvo_video_embed.css' %}" />
-{% endblock %}
-
-{% block extra_js %}
-  {{ block.super }}
-    <script type="text/javascript" src="{% static 'dsgvo_video_embed.js' %}"></script>
-{% endblock %}
-
-{% block title %}{% translate 'Information' %} &mdash; {{ block.super }}{% endblock %}
+{% block title %}{% translate 'Information' %} – {{ block.super }}{% endblock title %}
 
 {% block content %}
 <div class="u-bg-light py-5">
@@ -39,7 +28,7 @@
                 <div class="py-3 text-center my-4">
                     <h2>{% translate 'More about ' %}{{ organisation.name }}</h2>
                     <p>{% translate 'Find us on social media and share your insights of this participation.' %}</p>
-                      {% if organisation.facebook_handle  %}
+                      {% if organisation.facebook_handle %}
                       <div class="d-flex flex-row justify-content-center">
                       <a href="https://www.facebook.com/{{ organisation.facebook_handle }}" target="_blank"><div class="organisation__social-link m-2"><i class="fab fa-facebook-f"></i></div></a>
                       {% endif %}
@@ -58,4 +47,4 @@
         </div>
     </div>
 </div>
-{% endblock %}
+{% endblock content %}

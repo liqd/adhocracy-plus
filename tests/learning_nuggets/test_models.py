@@ -23,6 +23,72 @@ def test_learning_category_slug():
 
 
 @pytest.mark.django_db
+def test_learning_category_slug_uses_public_name():
+    category = LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)", public_name="Grundlagen"
+    )
+
+    assert category.slug == "grundlagen"
+
+
+@pytest.mark.django_db
+def test_learning_category_slug_is_limited_to_field_length():
+    category = LearningCategory.objects.create(
+        name="Basics",
+        public_name="A practical introduction to online public participation",
+    )
+
+    assert len(category.slug) <= 50
+    assert category.slug.startswith("a-practical-introduction")
+
+
+@pytest.mark.django_db
+def test_learning_category_slug_keeps_collision_suffix_within_field_length():
+    public_name = "A practical introduction to online public participation"
+    first = LearningCategory.objects.create(name="Basics", public_name=public_name)
+    second = LearningCategory.objects.create(name="Advanced", public_name=public_name)
+
+    assert second.slug != first.slug
+    assert second.slug.endswith("-1")
+    assert len(second.slug) <= 50
+
+
+@pytest.mark.django_db
+def test_learning_category_slug_falls_back_to_internal_name():
+    category = LearningCategory.objects.create(name="Basics", public_name="基础")
+
+    assert category.slug == "basics"
+
+
+@pytest.mark.django_db
+def test_learning_category_keeps_slug_when_public_name_is_added():
+    category = LearningCategory.objects.create(name="Grundlagen (T/I/M)")
+    original_slug = category.slug
+
+    category.public_name = "Grundlagen"
+    category.save()
+    category.refresh_from_db()
+
+    assert category.slug == original_slug
+
+
+@pytest.mark.django_db
+def test_learning_category_display_name_falls_back_to_name():
+    category = LearningCategory.objects.create(name="Grundlagen (T/I/M)")
+
+    assert category.display_name == "Grundlagen (T/I/M)"
+
+
+@pytest.mark.django_db
+def test_learning_category_display_name_uses_public_name():
+    category = LearningCategory.objects.create(
+        name="Grundlagen (T/I/M)", public_name="Grundlagen"
+    )
+
+    assert category.display_name == "Grundlagen"
+
+
+@pytest.mark.django_db
 def test_permission_level_is_ordered_by_order():
     PermissionLevel.objects.create(name="Second", order=200)
     PermissionLevel.objects.create(name="First", order=100)

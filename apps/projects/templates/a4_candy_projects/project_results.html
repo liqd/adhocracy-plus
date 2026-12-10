@@ -1,17 +1,7 @@
 {% extends "base.html" %}
-{% load i18n rules ckeditor_tags wagtailcore_tags static platform_breadcrumbs_tags a4_candy_project_tags %}
+{% load i18n rules ckeditor_tags wagtailcore_tags platform_breadcrumbs_tags a4_candy_project_tags %}
 
 {% block title %}{% translate 'Results' %} — {{ project.name }} — {{ block.super }}{% endblock title %}
-
-{% block extra_css %}
-  {{ block.super }}
-    <link rel="stylesheet" href="{% static 'dsgvo_video_embed.css' %}" />
-{% endblock extra_css %}
-
-{% block extra_js %}
-  {{ block.super }}
-    <script type="text/javascript" src="{% static 'dsgvo_video_embed.js' %}"></script>
-{% endblock extra_js %}
 
 {% block content %}
 <div class="u-bg-light py-md-5">

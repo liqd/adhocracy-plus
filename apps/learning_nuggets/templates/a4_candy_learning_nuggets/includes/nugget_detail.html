@@ -21,7 +21,7 @@
     {% endif %}
 </header>
 {% for block in nugget.content %}
-    {% include_block block %}
+    {% include_block block with nugget_title=nugget.title %}
 {% empty %}
     <p>{% translate 'No content available.' %}</p>
 {% endfor %}
