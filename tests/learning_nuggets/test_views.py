@@ -785,10 +785,7 @@ def test_nugget_page_renders_video_embed(client, mocker):
     assert "learning-video-consent__play" in content
     assert "learning-video-consent__thumbnail" in content
     assert "/learning-center/embed-thumbnail/" in content
-    assert (
-        "To protect your data, the video is only loaded after you click play."
-        in content
-    )
+    assert "To protect your data, the video is only loaded after you click." in content
     # The provider HTML stays inert inside a template until the user consents.
     assert re.search(
         r"<template>\s*<div>\s*<iframe src=\"https://www.youtube.com/embed/abc123\"",
