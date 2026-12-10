@@ -305,14 +305,30 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     event.preventDefault()
-    container.replaceChildren(template.content.cloneNode(true))
 
-    container.querySelectorAll('iframe').forEach(function (frame) {
-      frame.src = frame.src.replace(
-        'www.youtube.com',
-        'www.youtube-nocookie.com'
-      )
+    // Prepare the frames before they are inserted, so the provider is
+    // contacted once and the video starts playing right after the consent
+    // click (the click provides the user activation required for autoplay).
+    const fragment = template.content.cloneNode(true)
+    fragment.querySelectorAll('iframe').forEach(function (frame) {
+      const url = new URL(frame.src)
+      if (url.hostname === 'www.youtube.com') {
+        url.hostname = 'www.youtube-nocookie.com'
+      }
+      url.searchParams.set('autoplay', '1')
+      if (url.hostname.includes('youtube')) {
+        url.searchParams.set('playsinline', '1')
+      }
+      frame.src = url.toString()
       frame.referrerPolicy = 'strict-origin-when-cross-origin'
+      const allow = frame.getAttribute('allow') || ''
+      const allowedFeatures = allow.split(';').map(function (item) {
+        return item.trim()
+      })
+      if (!allowedFeatures.includes('autoplay')) {
+        frame.setAttribute('allow', `${allow}; autoplay`.replace(/^;\s*/, ''))
+      }
     })
+    container.replaceChildren(fragment)
   })
 })
