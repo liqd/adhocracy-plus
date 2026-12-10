@@ -27,14 +27,14 @@
                 {% if block.value.html %}
                     {# Keep the provider HTML inert until the user consents. #}
                     {% embed_thumbnail_url block.value.url as thumbnail_url %}
-                    <div class="learning-video-consent{% if not thumbnail_url %} learning-video-consent--placeholder{% endif %}">
-                        {% if thumbnail_url %}
-                            <img class="learning-video-consent__thumbnail"
-                                 src="{{ thumbnail_url }}"
-                                 alt=""
-                                 loading="lazy">
-                        {% endif %}
-                        <div class="learning-video-consent__overlay">
+                    <div class="learning-video-consent">
+                        <div class="learning-video-consent__preview">
+                            {% if thumbnail_url %}
+                                <img class="learning-video-consent__thumbnail"
+                                     src="{{ thumbnail_url }}"
+                                     alt=""
+                                     loading="lazy">
+                            {% endif %}
                             <button type="button"
                                     class="learning-video-consent__play"
                                     aria-label="{% translate 'Play video' %}">
@@ -45,10 +45,9 @@
                                     <path d="M8 5v14l11-7z" fill="currentColor" />
                                 </svg>
                             </button>
-                            <a class="learning-video-consent__link"
-                               href="{{ block.value.url }}"
-                               rel="noopener noreferrer"
-                               target="_blank">{% translate 'External video' %}</a>
+                            <p class="learning-video-consent__hint">
+                                {% translate 'To protect your data, the video is only loaded after you click play.' %}
+                            </p>
                         </div>
                     </div>
                     <template>{{ block.value.html }}</template>

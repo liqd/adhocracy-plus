@@ -440,32 +440,26 @@ $learning-content-width: 428px;
 
 // Embeds are rendered as a consent wall until the user plays the video.
 .learning-video-consent {
-  position: relative;
-  overflow: hidden;
   background-color: $gray;
   color: $white;
 
-  &--placeholder {
+  &__preview {
+    position: relative;
     aspect-ratio: 16 / 9;
+    overflow: hidden;
   }
 
   &__thumbnail {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
+    height: 100%;
     object-fit: cover;
   }
 
-  &__overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   &__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -475,7 +469,7 @@ $learning-content-width: 428px;
     border-radius: 50%;
     background-color: $brand-info;
     color: $white;
-    font-size: 1.5rem;
+    transform: translate(-50%, -50%);
     cursor: pointer;
   }
 
@@ -484,19 +478,25 @@ $learning-content-width: 428px;
     height: 2rem;
   }
 
-  &__link {
+  &__hint {
     position: absolute;
+    right: $spacer;
     bottom: $spacer;
     left: $spacer;
-    padding: 0.25 * $spacer 0.5 * $spacer;
-    background-color: $gray;
-    color: $white;
-    font-size: 0.875rem;
-    text-decoration: none;
+    z-index: 1;
+    margin: 0;
+    padding: 0.5 * $spacer 0.75 * $spacer;
+    border-radius: 4px;
+    font-size: 0.8125rem;
 
-    &:hover,
-    &:focus {
-      text-decoration: underline;
+    &:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background-color: $gray;
+      opacity: 0.85;
     }
   }
 }
