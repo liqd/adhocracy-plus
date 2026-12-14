@@ -281,8 +281,14 @@ document.addEventListener('DOMContentLoaded', function () {
   const sidebarParam = new URLSearchParams(window.location.search).get('sidebar')
   const sidebarUrl = normaliseSidebarUrl(sidebarParam)
   if (sidebarUrl && window.htmx) {
+    // Forward the page the deep link was opened on, so suggestions and the
+    // "back" links inside the sidebar know where to return to.
+    const deepLink = new URL(sidebarUrl, window.location.origin)
+    if (!deepLink.searchParams.has('from')) {
+      deepLink.searchParams.set('from', window.location.pathname)
+    }
     setOpen(true, false)
-    window.htmx.ajax('GET', sidebarUrl, {
+    window.htmx.ajax('GET', deepLink.pathname + deepLink.search, {
       target: '#learning-content',
       swap: 'innerHTML'
     })

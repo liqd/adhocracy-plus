@@ -1,4 +1,4 @@
-{% load i18n wagtailimages_tags %}
+{% load i18n %}
 
 {% if is_htmx %}
     {# Announce result changes to screen readers, including the empty state. #}
@@ -9,6 +9,8 @@
     {% include "a4_candy_learning_nuggets/includes/nugget_search_results.html" %}
 {% else %}
     <article class="learning-content">
+        {% include "a4_candy_learning_nuggets/includes/suggested_nuggets.html" %}
+
         {% for group in grouped_categories %}
             <section class="learning-group"
                      aria-labelledby="learning-group-{{ forloop.counter }}">
@@ -33,38 +35,7 @@
 
                             <ul class="learning-category__nuggets u-list-reset">
                                 {% for nugget in entry.nuggets %}
-                                    {% url 'learning_nuggets:nugget-detail' category_slug=entry.category.slug nugget_slug=nugget.slug as nugget_url %}
-                                    <li>
-                                        <a class="learning-nugget"
-                                           href="{{ nugget_url }}"
-                                           {% if is_htmx %}
-                                           hx-get="{{ nugget_url }}"
-                                           hx-target="#learning-content"
-                                           hx-swap="innerHTML"
-                                           hx-push-url="true"
-                                           hx-sync="#learning-sidebar:replace"
-                                           {% endif %}>
-                                            {% if nugget.icon %}
-                                                {% image nugget.icon fill-24x24 as nugget_icon %}
-                                                <img src="{{ nugget_icon.url }}"
-                                                     alt=""
-                                                     class="learning-nugget__icon"
-                                                     width="24"
-                                                     height="24">
-                                            {% else %}
-                                                <span class="learning-nugget__icon learning-nugget__icon--placeholder"
-                                                      aria-hidden="true"></span>
-                                            {% endif %}
-                                            <span class="learning-nugget__text">
-                                                <span class="learning-nugget__title">{{ nugget.title }}</span>
-                                                {% if nugget.read_length %}
-                                                    <span class="learning-nugget__read-time">
-                                                        {% blocktranslate with minutes=nugget.read_length %}{{ minutes }} min read{% endblocktranslate %}
-                                                    </span>
-                                                {% endif %}
-                                            </span>
-                                        </a>
-                                    </li>
+                                    {% include "a4_candy_learning_nuggets/includes/nugget_link.html" with nugget=nugget %}
                                 {% empty %}
                                     <li class="learning-category__empty">
                                         {% translate 'No learning nuggets available in this category.' %}

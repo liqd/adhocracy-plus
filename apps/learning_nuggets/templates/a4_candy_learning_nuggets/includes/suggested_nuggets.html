@@ -1,0 +1,14 @@
+{% load i18n %}
+{% if suggested_nuggets %}
+    <section class="learning-suggestions"
+             aria-labelledby="learning-suggestions-title">
+        <h3 id="learning-suggestions-title" class="learning-suggestions__title">
+            {% translate "Recommendations for this page" %}
+        </h3>
+        <ul class="u-list-reset learning-suggestions__list">
+            {% for nugget in suggested_nuggets %}
+                <li>{% include "a4_candy_learning_nuggets/includes/nugget_link.html" with nugget=nugget suggested=True %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

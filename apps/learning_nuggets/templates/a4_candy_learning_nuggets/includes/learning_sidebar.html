@@ -37,6 +37,7 @@
             <label class="visually-hidden" for="learning-search-input">
                 {% translate 'Search help content' %}
             </label>
+            <input type="hidden" name="from" value="{{ request.path }}">
             <i class="fas fa-magnifying-glass learning-search__icon" aria-hidden="true"></i>
             <input id="learning-search-input"
                    class="learning-search__input"

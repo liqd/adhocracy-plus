@@ -4,6 +4,7 @@ $learning-pill-bg: #e8effa;
 $learning-border: #ddd;
 $learning-muted: #555;
 $learning-content-width: 428px;
+$learning-recommendation-text: #14509f;
 
 @import './learning_sidebar';
 
@@ -221,6 +222,71 @@ $learning-content-width: 428px;
   &__title {
     display: flex;
     margin: 0 0 20px;
+  }
+}
+
+.learning-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 12px;
+  border-radius: 4px;
+  background-color: $learning-pill-bg;
+
+  &__title {
+    margin: 0;
+    padding-bottom: 4px;
+    color: $learning-recommendation-text;
+    font-family: $font-family-base;
+    font-weight: 400;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+.learning-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background-color: $body-bg;
+  color: $text-color;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &__icon {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  &__icon--placeholder {
+    border-radius: 2px;
+    background-color: $gray-lightest;
+    background-clip: content-box;
+  }
+
+  &__title {
+    font-family: $font-family-base;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.5rem;
   }
 }
 
