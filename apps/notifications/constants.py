@@ -24,3 +24,5 @@ NOTIFICATION_SECTIONS = {
         NotificationType.MODERATOR_BLOCKED_COMMENT,
     ],
 }
+
+NOTIFICATION_FILTERS = ("all", "interactions", "projects")

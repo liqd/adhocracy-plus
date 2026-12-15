@@ -21,14 +21,15 @@ from guest_user.mixins import RegularUserRequiredMixin
 from adhocracy4.projects.models import Project
 from apps.userdashboard.views import UserDashboardNotificationsBaseView
 
-from .constants import NOTIFICATION_SECTIONS
+from .constants import NOTIFICATION_FILTERS
 from .forms import NotificationSettingsForm
 from .models import Notification
 from .models import NotificationSettings
 from .tasks import send_recently_completed_project_notifications
 from .tasks import send_recently_started_project_notifications
 from .tasks import send_upcoming_event_notifications
-from .utils import get_notifications_by_section
+from .utils import get_notifications_for_filter
+from .utils import normalize_notification_filter
 
 
 def is_safe_url(url):
@@ -84,15 +85,18 @@ class MarkAllNotificationsAsReadView(UserDashboardNotificationsBaseView):
     """Mark all notifications as read with HTMX support"""
 
     def post(self, request, *args, **kwargs):
-        section = request.POST.get("section", "")
-        notifications = Notification.objects.filter(recipient=request.user, read=False)
-
-        if section:
-            notifications = get_notifications_by_section(notifications, section)
-            notifications.update(read=True, read_at=timezone.now())
+        active_filter = normalize_notification_filter(request.POST.get("filter"))
+        notifications = get_notifications_for_filter(
+            Notification.objects.for_user(request.user).filter(read=False),
+            active_filter,
+        )
+        notifications.update(read=True, read_at=timezone.now())
 
         if request.headers.get("HX-Request"):
-            context = self._get_notifications_context()
+            context = self._get_notifications_context(
+                page_number=request.POST.get("page"),
+                active_filter=active_filter,
+            )
             response = render(
                 request, "a4_candy_notifications/_notifications_partial.html", context
             )
@@ -122,25 +126,103 @@ class NotificationDeleteMixin:
 
     http_method_names = ["post"]
 
-    def _page_numbers(self, request):
+    def _request_state(self, request):
         return {
-            "interactions_page": request.POST.get("interactions_page"),
-            "projects_page": request.POST.get("projects_page"),
+            "page": request.POST.get("page"),
+            "filter": normalize_notification_filter(request.POST.get("filter")),
         }
 
-    def _render_notifications_response(self, request, alert_message, undo_url=None):
-        context = self._get_notifications_context(self._page_numbers(request))
-        total_count = (
-            context["interactions_total_count"] + context["projects_total_count"]
+    def _notification_context(self, state):
+        context = self._get_notifications_context(
+            page_number=state.get("page"),
+            active_filter=state.get("filter"),
         )
-        context["alert_message"] = alert_message
-        context["alert_undo_url"] = undo_url
         context["alert_empty_message"] = (
-            gettext("You have no notifications.") if total_count == 0 else None
+            context["empty_message"] if context["total_count"] == 0 else None
+        )
+        return context
+
+    def _render_full_response(
+        self,
+        request,
+        alert_message=None,
+        alert_undo_url=None,
+        alert_id=None,
+        announcement=None,
+        retarget_container=False,
+    ):
+        context = self._notification_context(self._request_state(request))
+        context.update(
+            {
+                "alert_message": alert_message,
+                "alert_undo_url": alert_undo_url,
+                "alert_id": alert_id,
+                "announcement": announcement,
+            }
         )
         response = render(
             request,
             "a4_candy_notifications/_notifications_response.html",
+            context,
+        )
+        response["HX-Trigger"] = "updateNotificationCount"
+        if retarget_container:
+            response["HX-Retarget"] = "#notifications-container"
+            response["HX-Reswap"] = "innerHTML"
+        return response
+
+    def _render_single_delete_response(self, request, notification, message):
+        state = self._request_state(request)
+        context = self._notification_context(state)
+        alert_context = {
+            "alert_message": message,
+            "alert_undo_url": reverse(
+                "undo_delete_notification", args=[notification.pk]
+            ),
+            "alert_id": f"notification-alert-{notification.pk}",
+            "announcement": None,
+        }
+
+        requested_page = state.get("page")
+        requested_page_number = (
+            int(requested_page) if str(requested_page or "").isdigit() else 1
+        )
+        if context["page_obj"].number != requested_page_number:
+            return self._render_full_response(
+                request,
+                retarget_container=True,
+                **alert_context,
+            )
+
+        context.update(alert_context)
+        response = render(
+            request,
+            "a4_candy_notifications/_notification_delete_response.html",
+            context,
+        )
+        response["HX-Trigger"] = "updateNotificationCount"
+        return response
+
+    def _render_undo_response(self, request, notification, message):
+        state = self._request_state(request)
+        context = self._notification_context(state)
+        page_obj = context["page_obj"]
+        if not any(item.pk == notification.pk for item in page_obj.object_list):
+            return self._render_full_response(
+                request,
+                announcement=message,
+                retarget_container=True,
+            )
+
+        context.update(
+            {
+                "notification": notification,
+                "announcement": message,
+            }
+        )
+        response = render(
+            request,
+            "a4_candy_notifications/_notification_undo_response.html",
             context,
         )
         response["HX-Trigger"] = "updateNotificationCount"
@@ -160,11 +242,7 @@ class DeleteNotificationView(
 
         message = gettext("Notification deleted")
         if request.headers.get("HX-Request"):
-            return self._render_notifications_response(
-                request,
-                message,
-                undo_url=reverse("undo_delete_notification", args=[notification.pk]),
-            )
+            return self._render_single_delete_response(request, notification, message)
 
         messages.success(request, message)
         return redirect("userdashboard-notifications")
@@ -186,7 +264,7 @@ class UndoDeleteNotificationView(
 
         message = gettext("Notification restored")
         if request.headers.get("HX-Request"):
-            return self._render_notifications_response(request, message)
+            return self._render_undo_response(request, notification, message)
 
         messages.success(request, message)
         return redirect("userdashboard-notifications")
@@ -195,15 +273,15 @@ class UndoDeleteNotificationView(
 class DeleteAllNotificationsView(
     NotificationDeleteMixin, UserDashboardNotificationsBaseView
 ):
-    """Soft-delete all notifications in one page section."""
+    """Soft-delete all notifications matching the active filter."""
 
     def post(self, request, *args, **kwargs):
-        section = request.POST.get("section", "")
-        if section not in NOTIFICATION_SECTIONS:
-            return HttpResponseBadRequest("Invalid notification section")
+        filter_name = request.POST.get("filter", "")
+        if filter_name not in NOTIFICATION_FILTERS:
+            return HttpResponseBadRequest("Invalid notification filter")
 
-        notifications = get_notifications_by_section(
-            Notification.objects.for_user(request.user), section
+        notifications = get_notifications_for_filter(
+            Notification.objects.for_user(request.user), filter_name
         )
         count = notifications.count()
         notifications.update(deleted_at=timezone.now())
@@ -215,7 +293,7 @@ class DeleteAllNotificationsView(
         ) % {"count": count}
 
         if request.headers.get("HX-Request"):
-            return self._render_notifications_response(request, message)
+            return self._render_full_response(request, alert_message=message)
 
         messages.success(request, message)
         return redirect("userdashboard-notifications")

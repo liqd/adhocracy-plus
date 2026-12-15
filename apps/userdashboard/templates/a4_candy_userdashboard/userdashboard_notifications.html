@@ -14,16 +14,9 @@
     <div class="container mt-4">
         <div class="row">
             <div class="col-lg-10 mx-auto">
-                <ul
-                    id="notifications-alert-container"
-                    class="messages notification-alerts"
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"></ul>
-
                 <div
                     id="notifications-container"
-                    hx-get="{% url 'userdashboard-notifications-partial' %}"
+                    hx-get="{% url 'userdashboard-notifications-partial' %}{% if active_filter %}?filter={{ active_filter }}{% endif %}"
                     hx-trigger="load"
                     data-error-message="{% trans 'Something went wrong. Please try again.' %}">
 
@@ -71,9 +64,8 @@
                         hx-swap="innerHTML"
                         class="m-0">
                         {% csrf_token %}
-                        <input type="hidden" name="section" data-delete-all-section>
-                        <input type="hidden" name="interactions_page" data-delete-all-interactions-page>
-                        <input type="hidden" name="projects_page" data-delete-all-projects-page>
+                        <input type="hidden" name="filter" data-delete-all-filter>
+                        <input type="hidden" name="page" data-delete-all-page>
                         <button type="submit" class="submit-button btn--danger-light">
                             {% trans 'Delete all' %}
                         </button>

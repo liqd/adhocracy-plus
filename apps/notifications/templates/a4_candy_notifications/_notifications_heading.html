@@ -1,0 +1,4 @@
+{% load i18n notification_tags %}
+
+{% unread_notifications_count as unread_count %}
+<h2 id="notifications-heading" tabindex="-1"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>{% trans 'Notifications' %} ({{ unread_count }})</h2>

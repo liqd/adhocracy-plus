@@ -89,10 +89,20 @@ $light-blue: "#DFF6FF";
     }
 }
 
-.notification-alerts:not(:empty) {
-    margin-bottom: 1rem;
+.notification-filter-toggle.btn-group > .btn {
+    border-radius: 0;
 }
 
-.notification-alerts .alert:focus {
-    outline: none;
+.notification-inline-alert {
+    display: block;
+    list-style: none;
+    text-align: left;
+
+    &:focus {
+        outline: none;
+    }
+
+    .alert__content {
+        max-width: none;
+    }
 }

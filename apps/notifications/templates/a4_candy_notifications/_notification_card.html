@@ -3,61 +3,23 @@
 <div class="mb-4" id="{{ section_id }}">
     <div class="card-header bg-white py-3 position-relative">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
-            <div class="me-md-3">
-                <h2 class="card-title text-decoration-underline mb-1 mt-0">
-                    {{ title }}
-                </h2>
-                <p class="card-text small mb-0">{{ description }}</p>
-            </div>
-            <div class="notification-actions d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0 flex-shrink-0">
-                {% if is_preview_list %}
-                    <a href="{% url 'userdashboard-notifications' %}" class="btn btn--transparent">
-                        {% translate 'View all' %}
-                    </a>
-                {% endif %}
-                {% if notifications_list and unread_count > 0 %}
-                    <form
-                        class="m-0"
-                        method="post"
-                        action="{% url 'mark_all_notifications_as_read' %}"
-                        hx-post="{% url 'mark_all_notifications_as_read' %}"
-                        hx-target="#notifications-container">
-                        {% csrf_token %}
-                        <input type="hidden" name="section" value="{{ section_id }}">
-                        <button type="submit" class="btn btn-sm btn--transparent">
-                            <i class="fas fa-list-check me-1" aria-hidden="true"></i>
-                            {% trans "Mark all as read" %}
-                        </button>
-                    </form>
-                {% endif %}
-                {% if not is_preview_list and total_count %}
-                    <button
-                        type="button"
-                        class="btn btn-sm btn--danger-text notification-delete-all-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#delete-all-notifications-modal"
-                        data-section="{{ section_id }}"
-                        data-count="{{ total_count }}"
-                        data-interactions-page="{{ interactions_page_number|default:1 }}"
-                        data-projects-page="{{ projects_page_number|default:1 }}"
-                        data-confirm-message="{% blocktranslate count counter=total_count %}Delete {{ counter }} notification? This cannot be undone.{% plural %}Delete all {{ counter }} notifications? This cannot be undone.{% endblocktranslate %}"
-                        aria-label="{% blocktranslate with section=title %}Delete all notifications: {{ section }}{% endblocktranslate %}">
-                        <i class="fas fa-trash-alt me-1" aria-hidden="true"></i>
-                        {% trans "Delete all" %}
-                    </button>
-                {% endif %}
-            </div>
+            {% if show_filter_toggle %}
+                {% include "a4_candy_notifications/_notification_filter_toggle.html" %}
+            {% else %}
+                <div class="me-md-3">
+                    <h2 class="card-title text-decoration-underline mb-1 mt-0">
+                        {{ title }}
+                    </h2>
+                    <p class="card-text small mb-0">{{ description }}</p>
+                </div>
+            {% endif %}
+            {% include "a4_candy_notifications/_notification_actions.html" %}
         </div>
     </div>
 
     <div class="card-body p-0">
-        {% include "a4_candy_notifications/_notification_list.html" with notifications=notifications_list empty_message=empty_message %}
+        {% include "a4_candy_notifications/_notification_list.html" with notifications=notifications_list empty_message=empty_message inline_alert_message=inline_alert_message %}
     </div>
 
-    {% if pagination_required %}
-    <div class="card-footer">
-        {% url 'userdashboard-notifications-partial' as notifications_partial_url %}
-        {% htmx_pagination page_obj param_name=param_name hx_target="#"|add:section_id  hx_get_url=notifications_partial_url section_id=section_id %}
-    </div>
-    {% endif %}
+    {% include "a4_candy_notifications/_notification_pagination.html" %}
 </div>

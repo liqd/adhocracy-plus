@@ -1,17 +1,34 @@
 import { Modal } from 'bootstrap'
 
 const CONTAINER_ID = 'notifications-container'
-const ALERT_CONTAINER_ID = 'notifications-alert-container'
 const LIVE_REGION_ID = 'notifications-live-region'
 const DELETE_ALL_MODAL_ID = 'delete-all-notifications-modal'
 const DELETE_ALL_FORM_ID = 'delete-all-notifications-form'
 const ALERT_DISMISS_MS = 8000
+
+function removeAlert (alert) {
+  const list = alert.closest('ul')
+  alert.remove()
+
+  if (list && list.children.length === 0) {
+    const cardBody = list.closest('.card-body')
+    const emptyState = cardBody && cardBody.querySelector('.notification-empty')
+    if (emptyState) {
+      emptyState.classList.remove('d-none')
+    }
+  }
+}
 
 function initAlert (alert) {
   if (!alert || alert.dataset.alertInitialized === 'true') {
     return
   }
   alert.dataset.alertInitialized = 'true'
+
+  const closeButton = alert.querySelector('[data-alert-close]')
+  if (closeButton) {
+    closeButton.addEventListener('click', () => removeAlert(alert))
+  }
 
   if (!alert.hasAttribute('data-autodismiss')) {
     return
@@ -21,7 +38,7 @@ function initAlert (alert) {
   const startTimer = () => {
     window.clearTimeout(timer)
     timer = window.setTimeout(() => {
-      alert.remove()
+      removeAlert(alert)
     }, ALERT_DISMISS_MS)
   }
   const stopTimer = () => {
@@ -36,9 +53,7 @@ function initAlert (alert) {
 }
 
 function initAlerts () {
-  document
-    .querySelectorAll(`#${ALERT_CONTAINER_ID} .alert`)
-    .forEach(initAlert)
+  document.querySelectorAll('.alert').forEach(initAlert)
 }
 
 function announce (message) {
@@ -67,54 +82,55 @@ function populateDeleteAllModal (event) {
     return
   }
 
-  const section = modal.querySelector('[data-delete-all-section]')
-  const interactionsPage = modal.querySelector(
-    '[data-delete-all-interactions-page]'
-  )
-  const projectsPage = modal.querySelector('[data-delete-all-projects-page]')
+  const filter = modal.querySelector('[data-delete-all-filter]')
+  const page = modal.querySelector('[data-delete-all-page]')
   const description = modal.querySelector('[data-delete-all-description]')
 
-  if (section) {
-    section.value = trigger.dataset.section || ''
+  if (filter) {
+    filter.value = trigger.dataset.filter || ''
   }
-  if (interactionsPage) {
-    interactionsPage.value = trigger.dataset.interactionsPage || '1'
-  }
-  if (projectsPage) {
-    projectsPage.value = trigger.dataset.projectsPage || '1'
+  if (page) {
+    page.value = trigger.dataset.page || '1'
   }
   if (description) {
     description.textContent = trigger.dataset.confirmMessage || ''
   }
 }
 
-function focusLatestAlert () {
-  const alert = document.querySelector(
-    `#${ALERT_CONTAINER_ID} .alert`
-  )
-  if (!alert) {
+function focusElement (element) {
+  if (!element) {
     return false
   }
-
-  if (!alert.hasAttribute('tabindex')) {
-    alert.setAttribute('tabindex', '-1')
+  if (!element.hasAttribute('tabindex')) {
+    element.setAttribute('tabindex', '-1')
   }
-  alert.focus({ preventScroll: true })
+  element.focus({ preventScroll: true })
   return true
 }
 
-function focusAlertAfterSwap (event) {
-  const target = event.detail.target
-  if (!target || target.id !== CONTAINER_ID) {
+function focusLatestAlert () {
+  return focusElement(
+    document.querySelector(`#${CONTAINER_ID} .notification-inline-alert`)
+  )
+}
+
+function focusSwappedTarget () {
+  if (focusLatestAlert()) {
+    return true
+  }
+  const restored = document.querySelector('[data-focus-after-swap]')
+  if (restored) {
+    restored.removeAttribute('data-focus-after-swap')
+    return focusElement(restored)
+  }
+  return false
+}
+
+function focusAfterSwap () {
+  if (document.activeElement && document.activeElement !== document.body) {
     return
   }
-
-  const activeElement = document.activeElement
-  if (activeElement && activeElement !== document.body) {
-    return
-  }
-
-  focusLatestAlert()
+  focusSwappedTarget()
 }
 
 document.addEventListener('DOMContentLoaded', initAlerts)
@@ -144,9 +160,9 @@ document.addEventListener('htmx:beforeRequest', (event) => {
   }
 })
 
-document.addEventListener('htmx:afterSettle', (event) => {
+document.addEventListener('htmx:afterSettle', () => {
   initAlerts()
-  focusAlertAfterSwap(event)
+  focusAfterSwap()
 })
 
 document.addEventListener('htmx:responseError', announceHtmxError)

@@ -31,11 +31,17 @@ def test_delete_notification_soft_deletes_for_recipient(
     assert not Notification.objects.filter(pk=notification.pk).exists()
     assert Notification.all_objects.filter(pk=notification.pk).exists()
     html = response.content.decode()
-    assert "notifications-alert-container" in html
-    assert 'hx-swap-oob="innerHTML:#notifications-alert-container"' in html
-    assert 'class="alert alert--success"' in html
+    assert "notifications-alert-container" not in html
+    assert f'id="notification-alert-{notification.pk}"' in html
+    assert 'class="alert alert--success notification-inline-alert"' in html
     assert "alert__content" in html
     assert "alert__close" in html
+    assert 'hx-target="closest li"' in html
+    assert 'hx-swap="outerHTML"' in html
+    assert 'id="notifications-heading"' in html
+    assert 'id="notification-actions-notifications"' in html
+    assert 'id="notification-pagination-notifications"' in html
+    assert 'name="filter" value="all"' in html
     assert "Undo" in html
     assert response["HX-Trigger"] == "updateNotificationCount"
 
@@ -74,13 +80,16 @@ def test_unread_notification_count_updates_after_delete(
     )
 
     assert response.status_code == 200
-    assert response.context["interactions_unread_count"] == 0
+    assert response.context["unread_count"] == 0
 
 
 @pytest.mark.django_db
 def test_undo_restores_deleted_notification(client, user, notification_factory):
     client.force_login(user)
-    notification = notification_factory(recipient=user)
+    notification = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
     notification.soft_delete()
 
     response = client.post(
@@ -92,7 +101,11 @@ def test_undo_restores_deleted_notification(client, user, notification_factory):
     notification.refresh_from_db()
     assert notification.deleted_at is None
     assert Notification.objects.filter(pk=notification.pk).exists()
-    assert "Notification restored" in response.content.decode()
+    html = response.content.decode()
+    assert "Notification restored" in html
+    assert f'id="notification-{notification.pk}"' in html
+    assert "notification-inline-alert" not in html
+    assert 'id="notifications-heading"' in html
 
 
 @pytest.mark.django_db
@@ -114,7 +127,7 @@ def test_undo_rejects_other_users_notification(
 
 
 @pytest.mark.django_db
-def test_delete_all_deletes_only_selected_section(
+def test_delete_all_deletes_only_selected_filter(
     client, user, user2, notification_factory
 ):
     client.force_login(user)
@@ -134,7 +147,7 @@ def test_delete_all_deletes_only_selected_section(
 
     response = client.post(
         reverse("delete_all_notifications"),
-        {"section": "interactions"},
+        {"filter": "interactions"},
         HTTP_HX_REQUEST="true",
     )
 
@@ -144,17 +157,43 @@ def test_delete_all_deletes_only_selected_section(
     ).exists()
     assert Notification.objects.filter(pk=project_notification.pk).exists()
     assert Notification.objects.filter(pk=other_user_notification.pk).exists()
-    assert "12 notifications deleted" in response.content.decode()
+    html = response.content.decode()
+    assert "12 notifications deleted" in html
+    assert "notification-inline-alert" in html
+    assert response.context["active_filter"] == "interactions"
 
 
 @pytest.mark.django_db
-def test_delete_all_rejects_invalid_section(client, user, notification_factory):
+def test_delete_all_filter_all_deletes_both_types(client, user, notification_factory):
+    client.force_login(user)
+    notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+    notification_factory(
+        recipient=user,
+        notification_type=NotificationType.PROJECT_STARTED,
+    )
+
+    response = client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "all"},
+        HTTP_HX_REQUEST="true",
+    )
+
+    assert response.status_code == 200
+    assert not Notification.objects.filter(recipient=user).exists()
+    assert "2 notifications deleted" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_delete_all_rejects_invalid_filter(client, user, notification_factory):
     client.force_login(user)
     notification_factory(recipient=user)
 
     response = client.post(
         reverse("delete_all_notifications"),
-        {"section": "unknown"},
+        {"filter": "unknown"},
         HTTP_HX_REQUEST="true",
     )
 
@@ -182,7 +221,7 @@ def test_delete_all_non_htmx_redirects(client, user, notification_factory):
     )
 
     response = client.post(
-        reverse("delete_all_notifications"), {"section": "interactions"}
+        reverse("delete_all_notifications"), {"filter": "interactions"}
     )
 
     assert response.status_code == 302
@@ -213,14 +252,19 @@ def test_delete_last_item_clamps_to_previous_page(client, user, notification_fac
     response = client.post(
         _notification_url("delete_notification", notifications[-1]),
         {
-            "interactions_page": "2",
-            "projects_page": "1",
+            "page": "2",
+            "filter": "interactions",
         },
         HTTP_HX_REQUEST="true",
     )
 
     assert response.status_code == 200
-    assert response.context["interactions_page"].number == 1
+    assert response.context["page_obj"].number == 1
+    assert response["HX-Retarget"] == "#notifications-container"
+    assert response["HX-Reswap"] == "innerHTML"
+    html = response.content.decode()
+    assert "notification-inline-alert" in html
+    assert "filter=interactions" in html
 
 
 @pytest.mark.django_db
@@ -237,8 +281,10 @@ def test_notification_page_and_partial_render_delete_actions(
     page_html = page.content.decode()
     assert page.status_code == 200
     assert "delete-all-notifications-modal" in page_html
-    assert "notifications-alert-container" in page_html
+    assert "notifications-alert-container" not in page_html
+    assert "notifications-live-region" in page_html
     assert "notifications-toast-container" not in page_html
+    assert "filter=all" in page_html
 
     partial = client.get(
         reverse("userdashboard-notifications-partial"),
@@ -246,9 +292,15 @@ def test_notification_page_and_partial_render_delete_actions(
     )
     html = partial.content.decode()
     assert partial.status_code == 200
+    assert 'id="notifications"' in html
+    assert 'id="notification-actions-notifications"' in html
     assert "notification-delete-btn" in html
     assert "Delete notification:" in html
     assert "Delete all" in html
+    assert "Filter notifications" in html
+    assert "?filter=all" in html
+    assert "?filter=interactions" in html
+    assert "?filter=projects" in html
 
 
 @pytest.mark.django_db
@@ -293,7 +345,7 @@ def test_mark_all_as_read_still_works(client, user, notification_factory):
 
     response = client.post(
         reverse("mark_all_notifications_as_read"),
-        {"section": "interactions"},
+        {"filter": "interactions"},
         HTTP_HX_REQUEST="true",
     )
 
@@ -306,3 +358,130 @@ def test_mark_all_as_read_still_works(client, user, notification_factory):
         ).count()
         == 0
     )
+
+
+@pytest.mark.django_db
+def test_mark_all_as_read_respects_filter(client, user, notification_factory):
+    client.force_login(user)
+    interaction = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+        read=False,
+    )
+    project = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.PROJECT_STARTED,
+        read=False,
+    )
+
+    response = client.post(
+        reverse("mark_all_notifications_as_read"),
+        {"filter": "interactions"},
+        HTTP_HX_REQUEST="true",
+    )
+
+    assert response.status_code == 200
+    interaction.refresh_from_db()
+    project.refresh_from_db()
+    assert interaction.read is True
+    assert project.read is False
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "filter_name, expected_type, hidden_type",
+    [
+        ("all", NotificationType.COMMENT_REPLY, None),
+        (
+            "interactions",
+            NotificationType.COMMENT_REPLY,
+            NotificationType.PROJECT_STARTED,
+        ),
+        ("projects", NotificationType.PROJECT_STARTED, NotificationType.COMMENT_REPLY),
+        ("unknown", NotificationType.PROJECT_STARTED, None),
+    ],
+)
+def test_notifications_filter_and_combined_list(
+    client,
+    user,
+    notification_factory,
+    filter_name,
+    expected_type,
+    hidden_type,
+):
+    client.force_login(user)
+    interaction = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+    project = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.PROJECT_STARTED,
+    )
+    response = client.get(
+        reverse("userdashboard-notifications-partial"),
+        {"filter": filter_name},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'id="notifications"' in html
+    if expected_type == NotificationType.COMMENT_REPLY:
+        assert f'id="notification-{interaction.pk}"' in html
+        if hidden_type:
+            assert f'id="notification-{project.pk}"' not in html
+    else:
+        assert f'id="notification-{project.pk}"' in html
+        if hidden_type:
+            assert f'id="notification-{interaction.pk}"' not in html
+    if filter_name in ("all", "interactions", "projects"):
+        assert response.context["active_filter"] == filter_name
+    else:
+        assert response.context["active_filter"] == "all"
+
+
+@pytest.mark.django_db
+def test_pagination_preserves_filter(client, user, notification_factory):
+    client.force_login(user)
+    for _ in range(11):
+        notification_factory(
+            recipient=user,
+            notification_type=NotificationType.COMMENT_REPLY,
+        )
+    response = client.get(
+        reverse("userdashboard-notifications-partial"),
+        {"filter": "interactions", "page": "2"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert response.context["page_obj"].number == 2
+    assert "filter=interactions" in html
+    assert "page=1" in html
+
+
+@pytest.mark.django_db
+def test_delete_and_undo_preserve_active_filter(client, user, notification_factory):
+    client.force_login(user)
+    notification = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+    response = client.post(
+        _notification_url("delete_notification", notification),
+        {"filter": "interactions", "page": "1"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert response.context["active_filter"] == "interactions"
+    assert 'name="filter" value="interactions"' in html
+
+    response = client.post(
+        _notification_url("undo_delete_notification", notification),
+        {"filter": "interactions", "page": "1"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    assert response.context["active_filter"] == "interactions"
+    assert f'id="notification-{notification.pk}"' in response.content.decode()

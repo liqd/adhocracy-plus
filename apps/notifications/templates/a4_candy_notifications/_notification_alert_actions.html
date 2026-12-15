@@ -8,12 +8,12 @@
         method="post"
         action="{{ alert_undo_url }}"
         hx-post="{{ alert_undo_url }}"
-        hx-target="#notifications-container"
-        hx-swap="innerHTML"
+        hx-target="closest li"
+        hx-swap="outerHTML"
         class="d-inline ms-2">
         {% csrf_token %}
-        <input type="hidden" name="interactions_page" value="{{ interactions_page_number|default:1 }}">
-        <input type="hidden" name="projects_page" value="{{ projects_page_number|default:1 }}">
+        <input type="hidden" name="page" value="{{ page_number|default:1 }}">
+        <input type="hidden" name="filter" value="{{ active_filter|default:'all' }}">
         <button type="submit" class="btn btn--link notification-undo-btn">
             <i class="fas fa-undo me-1" aria-hidden="true"></i>
             {% translate "Undo" %}

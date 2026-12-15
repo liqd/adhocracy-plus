@@ -1,0 +1,10 @@
+{% load pagination %}
+
+<div id="notification-pagination-{{ section_id }}"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+    {% if pagination_required %}
+    <div class="card-footer">
+        {% url 'userdashboard-notifications-partial' as notifications_partial_url %}
+        {% htmx_pagination page_obj param_name=param_name hx_target="#"|add:section_id hx_get_url=notifications_partial_url section_id=section_id extra_params=pagination_params %}
+    </div>
+    {% endif %}
+</div>

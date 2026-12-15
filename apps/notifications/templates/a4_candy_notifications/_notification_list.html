@@ -1,51 +1,16 @@
 {% load i18n notification_tags %}
 
-{% if notifications %}
-
+<div id="notification-list-{{ section_id }}">
     <ul class="list-group list-group-flush">
+        {% if inline_alert_message %}
+            {% include "a4_candy_notifications/_notification_alert.html" %}
+        {% endif %}
         {% for notification in notifications %}
-        <li class="list-group-item border-0 py-3 {% if notification.read %}read-notification{% endif %} p-0">
-            <div class="d-flex justify-content-between align-items-start">
-                <div class="blue-light colour-block notification-icon-box position-relative d-flex align-items-center justify-content-center u-bg-light" aria-label="Notification">
-                    <i class="fa fa-regular fa-comment"></i>
-                    {% if not notification.read %}
-                        <span class="position-absolute top-0 end-0 p-1 bg-danger border border-danger rounded-circle unread-notification__single">
-                            <span class="visually-hidden">Unread notifications</span>
-                        </span>
-                    {% endif %}
-                </div>
-                <div class="flex-grow-1 px-2">
-                    <p class="mb-0 {% if not notification.read %}fw-medium{% else %}text-muted{% endif %}">
-                        {{ notification|render_notification_with_links }}
-                    </p>
-                    <small class="text-muted">{{ notification.created|date:"d.m.Y" }}</small>
-                </div>
-                {% if not is_preview_list %}
-                <form
-                    method="post"
-                    action="{% url 'delete_notification' notification.pk %}"
-                    hx-post="{% url 'delete_notification' notification.pk %}"
-                    hx-target="#notifications-container"
-                    hx-swap="innerHTML"
-                    class="m-0 flex-shrink-0">
-                    {% csrf_token %}
-                    <input type="hidden" name="interactions_page" value="{{ interactions_page_number|default:1 }}">
-                    <input type="hidden" name="projects_page" value="{{ projects_page_number|default:1 }}">
-                    <button
-                        type="submit"
-                        class="btn btn--none notification-delete-btn"
-                        aria-label="{% translate 'Delete notification:' %} {{ notification|render_notification_with_links|striptags }}">
-                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                    </button>
-                </form>
-                {% endif %}
-            </div>
-        </li>
+            {% include "a4_candy_notifications/_notification_item.html" with notification=notification %}
         {% endfor %}
     </ul>
-{% else %}
-    <div class="text-center py-5">
+    <div class="notification-empty text-center py-5{% if notifications or inline_alert_message %} d-none{% endif %}">
         <i class="fas {{ empty_icon }} fa-2x text-muted mb-3"></i>
         <p class="text-muted">{{ empty_message }}</p>
     </div>
-{% endif %}
+</div>

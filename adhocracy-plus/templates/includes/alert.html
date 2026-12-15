@@ -1,7 +1,7 @@
 {% load i18n %}
 {% if alert_element == "div" %}
 <div
-    class="alert alert--{{ alert_type }}"
+    class="alert alert--{{ alert_type }}{% if alert_class %} {{ alert_class }}{% endif %}"
     {% if alert_id %}id="{{ alert_id }}"{% endif %}
     {% if alert_role %}role="{{ alert_role }}"{% endif %}
     {% if alert_live %}aria-live="{{ alert_live }}"{% endif %}
@@ -10,7 +10,7 @@
     {% if alert_oob %}hx-swap-oob="{{ alert_oob }}"{% endif %}>
 {% else %}
 <li
-    class="alert alert--{{ alert_type }}"
+    class="alert alert--{{ alert_type }}{% if alert_class %} {{ alert_class }}{% endif %}"
     {% if alert_id %}id="{{ alert_id }}"{% endif %}
     {% if alert_role %}role="{{ alert_role }}"{% endif %}
     {% if alert_live %}aria-live="{{ alert_live }}"{% endif %}
@@ -25,7 +25,7 @@
         {% endif %}
     </div>
     {% if alert_dismissible %}
-        <button type="button" class="alert__close" onclick="this.closest('.alert').remove()" aria-label="{% translate 'Close' %}">
+        <button type="button" class="alert__close" data-alert-close aria-label="{% translate 'Close' %}">
             <span class="fa fa-times" aria-hidden="true"></span>
         </button>
     {% endif %}
