@@ -1,0 +1,5 @@
+{% include "a4_candy_notifications/_notification_item.html" with notification=notification notification_restored=True %}
+{% include "a4_candy_notifications/_notifications_oob.html" %}
+{% if announcement %}
+<div hx-swap-oob="innerHTML:#notifications-live-region">{{ announcement }}</div>
+{% endif %}

@@ -8424,3 +8424,54 @@ msgstr "Um deine Daten zu schützen, wird das Video erst nach dem Klick geladen.
 #: apps/learning_nuggets/templates/a4_candy_learning_nuggets/blocks/learning_content_block.html
 msgid "Play video"
 msgstr "Video abspielen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all"
+msgstr "Alle löschen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all notifications"
+msgstr "Alle Benachrichtigungen löschen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#, python-format
+msgid "Delete all notifications: %(section)s"
+msgstr "Alle Benachrichtigungen löschen: %(section)s"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#, python-format
+msgid "Delete %(counter)s notification? This cannot be undone."
+msgid_plural "Delete all %(counter)s notifications? This cannot be undone."
+msgstr[0] "%(counter)s Benachrichtigung löschen? Dies kann nicht rückgängig gemacht werden."
+msgstr[1] "Alle %(counter)s Benachrichtigungen löschen? Dies kann nicht rückgängig gemacht werden."
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_list.html
+msgid "Delete notification:"
+msgstr "Benachrichtigung löschen:"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_alert_actions.html
+msgid "Undo"
+msgstr "Rückgängig machen"
+
+#: apps/notifications/views.py
+msgid "You have no notifications."
+msgstr "Sie haben keine Benachrichtigungen."
+
+#: apps/notifications/views.py
+msgid "Notification deleted"
+msgstr "Benachrichtigung gelöscht"
+
+#: apps/notifications/views.py
+msgid "Notification restored"
+msgstr "Benachrichtigung wiederhergestellt"
+
+#: apps/notifications/views.py
+#, python-format
+msgid "%(count)s notification deleted"
+msgid_plural "%(count)s notifications deleted"
+msgstr[0] "%(count)s Benachrichtigung gelöscht"
+msgstr[1] "%(count)s Benachrichtigungen gelöscht"
+
+#: apps/userdashboard/templates/a4_candy_userdashboard/userdashboard_notifications.html
+msgid "Something went wrong. Please try again."
+msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."

@@ -1,0 +1,44 @@
+{% load i18n %}
+
+<div
+    id="notification-actions-{{ section_id }}"
+    class="notification-actions d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0 flex-shrink-0"
+    {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+    {% if is_preview_list %}
+        <a href="{% url 'userdashboard-notifications' %}" class="btn btn--transparent">
+            {% translate 'View all' %}
+        </a>
+    {% endif %}
+    {% if not is_preview_list and unread_count > 0 %}
+        <form
+            class="m-0"
+            method="post"
+            action="{% url 'mark_all_notifications_as_read' %}"
+            hx-post="{% url 'mark_all_notifications_as_read' %}"
+            hx-target="#notifications-container"
+            hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="filter" value="{{ active_filter|default:'all' }}">
+            <input type="hidden" name="page" value="{{ page_number|default:1 }}">
+            <button type="submit" class="btn btn-sm btn--transparent">
+                <i class="fas fa-list-check me-1" aria-hidden="true"></i>
+                {% trans "Mark all as read" %}
+            </button>
+        </form>
+    {% endif %}
+    {% if not is_preview_list and total_count %}
+        <button
+            type="button"
+            class="btn btn-sm btn--danger-text notification-delete-all-btn"
+            data-bs-toggle="modal"
+            data-bs-target="#delete-all-notifications-modal"
+            data-filter="{{ active_filter|default:'all' }}"
+            data-page="{{ page_number|default:1 }}"
+            data-count="{{ total_count }}"
+            data-confirm-message="{% blocktranslate count counter=total_count %}Delete {{ counter }} notification? This cannot be undone.{% plural %}Delete all {{ counter }} notifications? This cannot be undone.{% endblocktranslate %}"
+            aria-label="{% if active_filter == 'all' %}{% translate 'Delete all notifications' %}{% else %}{% blocktranslate with filter=active_filter_label %}Delete all notifications: {{ filter }}{% endblocktranslate %}{% endif %}">
+            <i class="fas fa-trash-alt me-1" aria-hidden="true"></i>
+            {% trans "Delete all" %}
+        </button>
+    {% endif %}
+</div>

@@ -1,22 +1,17 @@
 {% load i18n %}
 <div hx-swap-oob="true" id="organisation-follow-alert" class="a4-follow__notification">
-    <div class="alert alert--{% if is_following %}success{% else %}warning{% endif %}" role="status" aria-live="polite" aria-atomic="true">
-        <div class="alert__content">
-            {% if is_following %}
-                {% blocktranslate %}
-                    From now on, we'll keep you updated on new projects.<br/>
-                    Make sure email notifications are enabled in your
-                    <a href="/account/notification-settings/" class="a4-follow__notification-link" target="_blank">
-                        notification settings
-                        <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                    </a>.
-                {% endblocktranslate %}
-            {% else %}
-                {% translate "You will no longer be notified about organisation updates or new projects." %}
-            {% endif %}
-        </div>
-        <button type="button" class="alert__close" onclick="this.closest('.alert').remove()" aria-label="{% translate 'Close' %}">
-            <span class="fa fa-times" aria-hidden="true"></span>
-        </button>
-    </div>
+    {% if is_following %}
+        {% blocktranslate asvar follow_alert_message %}
+            From now on, we'll keep you updated on new projects.<br/>
+            Make sure email notifications are enabled in your
+            <a href="/account/notification-settings/" class="a4-follow__notification-link" target="_blank">
+                notification settings
+                <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+            </a>.
+        {% endblocktranslate %}
+        {% include "includes/alert.html" with alert_element="div" alert_type="success" alert_message=follow_alert_message alert_role="status" alert_live="polite" alert_atomic=True alert_dismissible=True %}
+    {% else %}
+        {% translate "You will no longer be notified about organisation updates or new projects." as follow_alert_message %}
+        {% include "includes/alert.html" with alert_element="div" alert_type="warning" alert_message=follow_alert_message alert_role="status" alert_live="polite" alert_atomic=True alert_dismissible=True %}
+    {% endif %}
 </div>

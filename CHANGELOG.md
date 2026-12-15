@@ -9,6 +9,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 
 ### Added
 
+- Notifications: delete individual notifications (with a short Undo) and delete all notifications per section, including a confirmation dialog and updated counters
 - Learning Nuggets: ported the Learning Center with category nuggets, help sidebar and video block
 - Learning Nuggets: live search in the help sidebar
 - Newsletter: preview the fully rendered email in a modal before sending, with

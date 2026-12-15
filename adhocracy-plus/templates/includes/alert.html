@@ -1,0 +1,36 @@
+{% load i18n %}
+{% if alert_element == "div" %}
+<div
+    class="alert alert--{{ alert_type }}{% if alert_class %} {{ alert_class }}{% endif %}"
+    {% if alert_id %}id="{{ alert_id }}"{% endif %}
+    {% if alert_role %}role="{{ alert_role }}"{% endif %}
+    {% if alert_live %}aria-live="{{ alert_live }}"{% endif %}
+    {% if alert_atomic %}aria-atomic="true"{% endif %}
+    {% if alert_autodismiss %}data-autodismiss="true"{% endif %}
+    {% if alert_oob %}hx-swap-oob="{{ alert_oob }}"{% endif %}>
+{% else %}
+<li
+    class="alert alert--{{ alert_type }}{% if alert_class %} {{ alert_class }}{% endif %}"
+    {% if alert_id %}id="{{ alert_id }}"{% endif %}
+    {% if alert_role %}role="{{ alert_role }}"{% endif %}
+    {% if alert_live %}aria-live="{{ alert_live }}"{% endif %}
+    {% if alert_atomic %}aria-atomic="true"{% endif %}
+    {% if alert_autodismiss %}data-autodismiss="true"{% endif %}
+    {% if alert_oob %}hx-swap-oob="{{ alert_oob }}"{% endif %}>
+{% endif %}
+    <div class="{{ alert_content_class|default:'alert__content' }}">
+        {{ alert_message }}
+        {% if alert_actions_template %}
+            {% include alert_actions_template %}
+        {% endif %}
+    </div>
+    {% if alert_dismissible %}
+        <button type="button" class="alert__close" data-alert-close aria-label="{% translate 'Close' %}">
+            <span class="fa fa-times" aria-hidden="true"></span>
+        </button>
+    {% endif %}
+{% if alert_element == "div" %}
+</div>
+{% else %}
+</li>
+{% endif %}
