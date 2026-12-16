@@ -5,9 +5,16 @@ from wagtail.embeds.embeds import get_embed
 from wagtail.embeds.exceptions import EmbedException
 from wagtail.images.shortcuts import get_rendition_or_not_found
 
+from apps.learning_nuggets.suggestions import clean_from_path
 from apps.learning_nuggets.views import EMBED_THUMBNAIL_SALT
 
 register = template.Library()
+
+
+@register.filter
+def learning_from_path(value):
+    """Return the sanitized origin path, or an empty string."""
+    return clean_from_path(value)
 
 
 @register.simple_tag

@@ -281,19 +281,26 @@ document.addEventListener('DOMContentLoaded', function () {
   const sidebarParam = new URLSearchParams(window.location.search).get('sidebar')
   const sidebarUrl = normaliseSidebarUrl(sidebarParam)
   if (sidebarUrl && window.htmx) {
-    // Forward the page the deep link was opened on, so suggestions and the
-    // "back" links inside the sidebar know where to return to. The browser
-    // pathname is percent-encoded, while Django's `request.path` (used by the
-    // toggle and search form) is decoded, so decode it here as well.
-    let originPath = window.location.pathname
-    try {
-      originPath = decodeURIComponent(originPath)
-    } catch {
-      // Keep the encoded path if it contains a malformed escape.
-    }
+    // The server-rendered hidden field holds the sanitized origin path (it is
+    // empty for invitation links and other unsupported routes). Use it for
+    // deep links without an explicit origin and keep the persistent controls
+    // in sync with the effective origin of the deep link.
+    const fromInput = document.querySelector('#learning-search-form input[name="from"]')
+    const originPath = fromInput ? fromInput.value : ''
     const deepLink = new URL(sidebarUrl, window.location.origin)
-    if (!deepLink.searchParams.has('from')) {
+    if (!deepLink.searchParams.has('from') && originPath) {
       deepLink.searchParams.set('from', originPath)
+    }
+    const effectiveOrigin = deepLink.searchParams.get('from') || ''
+    if (fromInput) {
+      fromInput.value = effectiveOrigin
+    }
+    const toggle = document.getElementById('learning-toggle')
+    const toggleUrlValue = toggle && toggle.getAttribute('hx-get')
+    if (toggle && toggleUrlValue) {
+      const toggleUrl = new URL(toggleUrlValue, window.location.origin)
+      toggleUrl.searchParams.set('from', effectiveOrigin)
+      toggle.setAttribute('hx-get', toggleUrl.pathname + toggleUrl.search)
     }
     setOpen(true, false)
     window.htmx.ajax('GET', deepLink.pathname + deepLink.search, {

@@ -23,20 +23,55 @@ MAX_FROM_PATH_LENGTH = 500
 WAGTAIL_SERVE_VIEW = "wagtail_serve"
 LANDING_PAGE_VIEW = "landing_page"
 
+ALLOWED_FROM_VIEW_NAMES = frozenset(
+    {
+        WAGTAIL_SERVE_VIEW,
+        LANDING_PAGE_VIEW,
+        MODULE_VIEW_NAME,
+    }
+    | {
+        view_name
+        for view_names in STATIC_PAGE_CONTEXTS.values()
+        for view_name in view_names
+    }
+)
+
 
 def learning_center_prefix():
     """Return the URL path prefix of the Learning Center (e.g. ``/learning-center``)."""
     return urlsplit(reverse("learning_nuggets:index")).path.rstrip("/")
 
 
+def _resolve(path):
+    """Resolve a path, retrying with a trailing slash once."""
+    try:
+        return resolve(path)
+    except (Resolver404, ValueError):
+        if not path.endswith("/"):
+            try:
+                return resolve(f"{path}/")
+            except (Resolver404, ValueError):
+                pass
+    return None
+
+
 def _sanitise_path(path):
-    """Return a safe path within the platform, or an empty string."""
+    """Return a safe, linkable path, or an empty string.
+
+    Only paths that resolve to a suggestion target or a Wagtail page are
+    allowed. This also excludes credential-bearing routes such as project
+    invitation links and account views from being forwarded or re-emitted.
+    """
     path = path[:MAX_FROM_PATH_LENGTH]
     if not path.startswith("/") or path.startswith(("//", "/\\")):
         return ""
 
     prefix = learning_center_prefix()
     if path == prefix or path.startswith(f"{prefix}/"):
+        return ""
+
+    match = _resolve(path)
+    if match is None or match.view_name not in ALLOWED_FROM_VIEW_NAMES:
         return ""
     return path
 
@@ -82,28 +117,17 @@ def request_from_path(request):
     return _sanitise_path(unquote(header_path))
 
 
-def _resolve(path):
-    """Resolve a path, retrying with a trailing slash once."""
-    try:
-        return resolve(path)
-    except Resolver404:
-        if not path.endswith("/"):
-            try:
-                return resolve(f"{path}/")
-            except Resolver404:
-                pass
-    return None
-
-
-def _module_blueprint_type(module_slug):
+def _module_blueprint_type(module_slug, user):
     if not module_slug:
         return ""
-    return (
-        module_models.Module.objects.filter(slug=module_slug)
-        .values_list("blueprint_type", flat=True)
+    module = (
+        module_models.Module.objects.select_related("project")
+        .filter(slug=module_slug)
         .first()
-        or ""
     )
+    if module is None or not user.has_perm("a4projects.view_project", module.project):
+        return ""
+    return module.blueprint_type or ""
 
 
 def _page_is_viewable(page, request):
@@ -141,7 +165,9 @@ def resolve_page_contexts(request, from_path):
     }
 
     if match.view_name == MODULE_VIEW_NAME:
-        blueprint_type = _module_blueprint_type(match.kwargs.get("module_slug"))
+        blueprint_type = _module_blueprint_type(
+            match.kwargs.get("module_slug"), request.user
+        )
         if blueprint_type:
             context_keys.add(f"{MODULE_CONTEXT_PREFIX}{blueprint_type}")
 

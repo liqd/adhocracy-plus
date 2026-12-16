@@ -1,10 +1,12 @@
 import pytest
+from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.urls import reverse
 from wagtail.models import Page
 from wagtail.models import PageViewRestriction
 from wagtail.models import Site
 
+from adhocracy4.projects.enums import Access
 from apps.cms.pages.models import EmptyPage
 from apps.dashboard.blueprints import blueprints
 from apps.learning_nuggets.models import LearningCategory
@@ -99,6 +101,10 @@ def _module_url(module):
     [
         ("/org/projects/foo/", "/org/projects/foo/"),
         ("https://example.org/org/", "/org/"),
+        ("/liqd-orga/projects/participant-invites/secret-token/", ""),
+        ("/liqd-orga/projects/moderator-invites/secret-token/accept/", ""),
+        ("/accounts/password/reset/key/abc-secret-token/", ""),
+        ("/accounts/confirm-email/secret-token/", ""),
         ("https://example.org//evil/", ""),
         ("/\\evil/", ""),
         ("//evil.example/org/", ""),
@@ -177,7 +183,9 @@ def test_resolve_page_contexts_for_platform_routes(
         "module": _module_url(module),
     }
 
-    keys, page_ids = resolve_page_contexts(rf.get("/"), urls[url_builder])
+    request = rf.get("/")
+    request.user = AnonymousUser()
+    keys, page_ids = resolve_page_contexts(request, urls[url_builder])
 
     assert keys == {expected_key}
     assert page_ids == set()
@@ -600,14 +608,14 @@ def test_full_learning_center_page_uses_from_in_sidebar_controls(client, project
 
 
 @pytest.mark.django_db
-def test_full_learning_center_page_falls_back_to_request_path(client):
+def test_full_learning_center_page_drops_unsupported_request_path(client):
     _setup_center()
     index_url = reverse("learning_nuggets:index")
 
     content = client.get(index_url).content.decode()
 
-    assert f'<input type="hidden" name="from" value="{index_url}">' in content
-    assert f'hx-get="{index_url}?from={index_url}"' in content
+    assert '<input type="hidden" name="from" value="">' in content
+    assert f'hx-get="{index_url}?from="' in content
 
 
 def test_toggle_falls_back_to_request_path(rf):
@@ -619,6 +627,61 @@ def test_toggle_falls_back_to_request_path(rf):
     )
 
     assert "?from=/liqd-orga/projects/suggestion-demo/" in html
+
+
+def test_toggle_drops_invitation_path(rf):
+    request = rf.get("/liqd-orga/projects/participant-invites/secret-token/")
+
+    html = render_to_string(
+        "a4_candy_learning_nuggets/includes/learning_toggle.html",
+        {"request": request},
+    )
+
+    assert "secret-token" not in html
+    assert "?from=" in html
+
+
+@pytest.mark.django_db
+def test_invitation_path_is_not_emitted_in_learning_center(client):
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    _add_nugget(center, category, "Registration", "registration")
+    token_path = "/liqd-orga/projects/participant-invites/secret-token/"
+
+    content = client.get(
+        reverse("learning_nuggets:index"),
+        {"from": token_path},
+        HTTP_HX_REQUEST="true",
+    ).content.decode()
+
+    assert "secret-token" not in content
+
+
+@pytest.mark.django_db
+def test_private_module_does_not_leak_suggestions(client, project, module, admin):
+    project.access = Access.PRIVATE
+    project.save()
+    module.project = project
+    module.blueprint_type = "BS"
+    module.save()
+
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    nugget = _add_nugget(center, category, "Brainstorming help", "brainstorming-help")
+    _link_context(nugget, "module:BS")
+    url = reverse("learning_nuggets:index")
+    params = {"from": _module_url(module)}
+
+    anonymous = client.get(url, params, HTTP_HX_REQUEST="true").content.decode()
+    assert "Recommendations for this page" not in anonymous
+
+    client.force_login(admin)
+    authenticated = client.get(url, params, HTTP_HX_REQUEST="true").content.decode()
+    assert "Recommendations for this page" in authenticated
 
 
 @pytest.mark.django_db
