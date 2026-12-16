@@ -99,6 +99,8 @@ class ModeratorInviteDetailView(generic.DetailView):
                 invite_token=invite_token,
             )
         else:
+            invite = self.get_object()
+            get_adapter().stash_verified_email(request, invite.email)
             return super().dispatch(request, *args, **kwargs)
 
 

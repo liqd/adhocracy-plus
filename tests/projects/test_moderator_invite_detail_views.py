@@ -6,6 +6,14 @@ from apps.projects.models import ModeratorInvite
 
 
 @pytest.mark.django_db
+def test_unregistered_user_visit_stashes_verified_email(client, moderator_invite):
+    url = moderator_invite.get_absolute_url()
+    response = client.get(url)
+    assert response.status_code == 200
+    assert client.session.get("account_verified_email") == moderator_invite.email
+
+
+@pytest.mark.django_db
 def test_user_can_accept(client, moderator_invite, user):
     url = moderator_invite.get_absolute_url()
     response = client.get(url)

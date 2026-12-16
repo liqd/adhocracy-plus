@@ -67,8 +67,8 @@ class ModeratorInviteManager(models.Manager):
         invite = super().create(
             project=project, creator=creator, email=email, site=site
         )
-        # Replaced by notification email
-        # emails.InviteModeratorEmail.send(invite)
+        if not User.objects.filter(email__iexact=email).exists():
+            emails.InviteModeratorEmail.send(invite)
         return invite
 
 
@@ -165,9 +165,7 @@ def create_insight_context(insight: ProjectInsight) -> dict:
         counts.append((_("interactive event questions"), insight.live_questions))
 
     return dict(
-        insight_label=_(
-            """This section provides an overview of the participation
-            activities in this project."""
-        ),
+        insight_label=_("""This section provides an overview of the participation
+            activities in this project."""),
         counts=counts,
     )
