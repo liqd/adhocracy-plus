@@ -29,11 +29,12 @@ def _setup_center():
     return center
 
 
-def _add_nugget(center, category, title, slug):
+def _add_nugget(center, category, title, slug, read_length=None):
     nugget = LearningNuggetPage(
         title=title,
         slug=slug,
         category=category,
+        read_length=read_length,
     )
     center.add_child(instance=nugget)
     return nugget
@@ -181,10 +182,10 @@ def test_index_shows_suggested_nuggets(client, project):
         name="Moderators", permission_level=moderator
     )
     general_nugget = _add_nugget(
-        center, participant_category, "General nugget", "general"
+        center, participant_category, "General nugget", "general", read_length=5
     )
     moderator_nugget = _add_nugget(
-        center, moderator_category, "Moderator nugget", "moderator"
+        center, moderator_category, "Moderator nugget", "moderator", read_length=3
     )
     _link_context(general_nugget, "project")
     _link_context(moderator_nugget, "project")
@@ -206,7 +207,11 @@ def test_index_shows_suggested_nuggets(client, project):
     assert "Moderator:in" not in section
     assert "learning-suggestions__title" in content
     assert content.count('class="learning-suggestion"') == 2
-    assert "learning-nugget__read-time" not in section
+    # Recommendations use the regular nugget card sizes and show the reading time.
+    assert "learning-nugget__icon" in section
+    assert "learning-nugget__read-time" in section
+    assert "5 min read" in section
+    assert "3 min read" in section
     # Suggested links forward the origin page.
     assert f"?from={from_path}" in content
 

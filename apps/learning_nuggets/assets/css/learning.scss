@@ -256,6 +256,7 @@ $learning-recommendation-text: #14509f;
   align-items: center;
   gap: 8px;
   padding: 16px;
+  border: 1px solid $body-bg;
   background-color: $body-bg;
   color: $text-color;
   text-decoration: none;
@@ -267,26 +268,6 @@ $learning-recommendation-text: #14509f;
   &:focus-visible {
     outline: 2px solid $primary;
     outline-offset: 2px;
-  }
-
-  &__icon {
-    flex: 0 0 24px;
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-  }
-
-  &__icon--placeholder {
-    border-radius: 2px;
-    background-color: $gray-lightest;
-    background-clip: content-box;
-  }
-
-  &__title {
-    font-family: $font-family-base;
-    font-weight: 600;
-    font-size: 1rem;
-    line-height: 1.5rem;
   }
 }
 
