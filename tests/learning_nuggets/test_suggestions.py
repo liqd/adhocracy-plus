@@ -245,6 +245,7 @@ def test_index_shows_suggested_nuggets(client, project):
     content = response.content.decode()
     section = _suggested_section(content)
     assert "Recommendations for this page" in content
+    assert f'data-learning-from="{from_path}"' in content
     assert section.index("General nugget") < section.index("Moderator nugget")
     # The recommendations are a flat list, not grouped by permission level.
     assert "Teilnehmer:in" not in section
@@ -521,12 +522,14 @@ def test_category_and_detail_links_forward_from(client, project):
         category_url, {"from": from_path}, HTTP_HX_REQUEST="true"
     ).content.decode()
     index_url = reverse("learning_nuggets:index")
+    assert f'data-learning-from="{from_path}"' in category_content
     assert f'hx-get="{index_url}?from={from_path}"' in category_content
     assert f'hx-get="{detail_url}?from={from_path}"' in category_content
 
     detail_content = client.get(
         detail_url, {"from": from_path}, HTTP_HX_REQUEST="true"
     ).content.decode()
+    assert f'data-learning-from="{from_path}"' in detail_content
     assert f'hx-get="{index_url}?from={from_path}"' in detail_content
 
 
@@ -567,7 +570,31 @@ def test_index_uses_current_url_header_as_fallback(client, project):
         HTTP_HX_CURRENT_URL=f"http://testserver{_project_url(project)}",
     )
 
-    assert "Recommendations for this page" in response.content.decode()
+    content = response.content.decode()
+    assert "Recommendations for this page" in content
+    assert f'data-learning-from="{_project_url(project)}"' in content
+
+
+@pytest.mark.django_db
+def test_empty_from_falls_back_to_current_url_header(client, project):
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    nugget = _add_nugget(center, category, "Registration", "registration")
+    _link_context(nugget, "project")
+    from_path = _project_url(project)
+
+    response = client.get(
+        reverse("learning_nuggets:index"),
+        {"from": ""},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_CURRENT_URL=f"http://testserver{from_path}",
+    )
+
+    content = response.content.decode()
+    assert "Recommendations for this page" in content
+    assert f'data-learning-from="{from_path}"' in content
 
 
 @pytest.mark.django_db
@@ -657,6 +684,7 @@ def test_invitation_path_is_not_emitted_in_learning_center(client):
     ).content.decode()
 
     assert "secret-token" not in content
+    assert 'data-learning-from=""' in content
 
 
 @pytest.mark.django_db

@@ -251,6 +251,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     setOpen(true, false)
 
+    // The server sanitises the origin path; keep the persistent controls in
+    // sync with the value it actually accepted for this response.
+    const fromSource = evt.detail.target.querySelector('[data-learning-from]')
+    if (fromSource) {
+      const originPath = fromSource.dataset.learningFrom || ''
+      const fromInput = document.querySelector('#learning-search-form input[name="from"]')
+      if (fromInput) {
+        fromInput.value = originPath
+      }
+      const toggle = document.getElementById('learning-toggle')
+      const toggleUrlValue = toggle && toggle.getAttribute('hx-get')
+      if (toggle && toggleUrlValue) {
+        const toggleUrl = new URL(toggleUrlValue, window.location.origin)
+        toggleUrl.searchParams.set('from', originPath)
+        toggle.setAttribute('hx-get', toggleUrl.pathname + toggleUrl.search)
+      }
+    }
+
     const responseUrl = evt.detail.xhr && evt.detail.xhr.responseURL
     if (!responseUrl) {
       return
@@ -281,26 +299,15 @@ document.addEventListener('DOMContentLoaded', function () {
   const sidebarParam = new URLSearchParams(window.location.search).get('sidebar')
   const sidebarUrl = normaliseSidebarUrl(sidebarParam)
   if (sidebarUrl && window.htmx) {
-    // The server-rendered hidden field holds the sanitized origin path (it is
-    // empty for invitation links and other unsupported routes). Use it for
-    // deep links without an explicit origin and keep the persistent controls
-    // in sync with the effective origin of the deep link.
-    const fromInput = document.querySelector('#learning-search-form input[name="from"]')
-    const originPath = fromInput ? fromInput.value : ''
     const deepLink = new URL(sidebarUrl, window.location.origin)
-    if (!deepLink.searchParams.has('from') && originPath) {
-      deepLink.searchParams.set('from', originPath)
-    }
-    const effectiveOrigin = deepLink.searchParams.get('from') || ''
-    if (fromInput) {
-      fromInput.value = effectiveOrigin
-    }
-    const toggle = document.getElementById('learning-toggle')
-    const toggleUrlValue = toggle && toggle.getAttribute('hx-get')
-    if (toggle && toggleUrlValue) {
-      const toggleUrl = new URL(toggleUrlValue, window.location.origin)
-      toggleUrl.searchParams.set('from', effectiveOrigin)
-      toggle.setAttribute('hx-get', toggleUrl.pathname + toggleUrl.search)
+    if (!deepLink.searchParams.get('from')) {
+      // Treat a missing or empty `from` like no explicit origin: fall back to
+      // the server-sanitised origin of the host page. The response's
+      // `data-learning-from` then updates the persistent controls.
+      const fromInput = document.querySelector('#learning-search-form input[name="from"]')
+      if (fromInput && fromInput.value) {
+        deepLink.searchParams.set('from', fromInput.value)
+      }
     }
     setOpen(true, false)
     window.htmx.ajax('GET', deepLink.pathname + deepLink.search, {

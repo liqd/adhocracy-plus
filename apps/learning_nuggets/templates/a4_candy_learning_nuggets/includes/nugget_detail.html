@@ -1,4 +1,5 @@
 {% load i18n wagtailcore_tags %}
+<span data-learning-from="{{ from_path }}" hidden></span>
 <nav class="learning-breadcrumb">
     <a href="{% url 'learning_nuggets:index' %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        {% if is_htmx %}
