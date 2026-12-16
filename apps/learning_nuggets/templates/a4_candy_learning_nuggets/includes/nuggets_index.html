@@ -18,7 +18,7 @@
                 <h3 id="learning-group-{{ forloop.counter }}"
                     class="learning-group__title">
                     {% if group.permission_level %}
-                        <span class="learning-pill">{{ group.permission_level.name }}</span>
+                        <span class="learning-pill" lang="{{ group.permission_level.locale.language_code }}">{{ group.permission_level.name }}</span>
                     {% else %}
                         <span class="learning-pill">{% translate 'Other' %}</span>
                     {% endif %}
@@ -28,7 +28,7 @@
                     {% for entry in group.categories %}
                         <details class="learning-category">
                             <summary class="learning-category__summary">
-                                <span class="learning-category__name">{{ entry.category.display_name }}</span>
+                                <span class="learning-category__name" lang="{{ entry.category.locale.language_code }}">{{ entry.category.display_name }}</span>
                                 <span class="learning-category__chevron" aria-hidden="true">
                                     <i class="fas fa-angle-down"></i>
                                 </span>

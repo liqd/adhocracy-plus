@@ -14,7 +14,7 @@
                        hx-push-url="{{ nugget.get_absolute_url }}"
                        hx-sync="#learning-sidebar:replace"
                        {% endif %}>
-                        {{ nugget.title }}
+                        <span lang="{{ nugget.locale.language_code }}">{{ nugget.title }}</span>
                     </a>
                 </li>
             {% endfor %}
