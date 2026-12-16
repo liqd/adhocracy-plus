@@ -5,8 +5,8 @@
     class="list-group-item border-0 py-3 {% if notification.read %}read-notification{% endif %} p-0"
     {% if notification_restored %}tabindex="-1" data-focus-after-swap{% endif %}>
     <div class="d-flex justify-content-between align-items-start">
-        <div class="blue-light colour-block notification-icon-box position-relative d-flex align-items-center justify-content-center u-bg-light" aria-label="Notification">
-            <i class="fa fa-regular fa-comment"></i>
+        <div class="notification-icon-box position-relative d-flex align-items-center justify-content-center" aria-label="Notification">
+            <i class="{{ notification.notification_type|notification_icon }}" aria-hidden="true"></i>
             {% if not notification.read %}
                 <span class="position-absolute top-0 end-0 p-1 bg-danger border border-danger rounded-circle unread-notification__single">
                     <span class="visually-hidden">Unread notifications</span>
@@ -14,7 +14,7 @@
             {% endif %}
         </div>
         <div class="flex-grow-1 px-2">
-            <p class="mb-0 {% if not notification.read %}fw-medium{% else %}text-muted{% endif %}">
+            <p class="mb-0 notification-message{% if not notification.read %} fw-medium{% endif %}">
                 {{ notification|render_notification_with_links }}
             </p>
             <small class="text-muted">{{ notification.created|date:"d.m.Y" }}</small>

@@ -461,6 +461,171 @@ def test_pagination_preserves_filter(client, user, notification_factory):
 
 
 @pytest.mark.django_db
+def test_delete_all_returns_undo_link(client, user, notification_factory):
+    client.force_login(user)
+    for _ in range(2):
+        notification_factory(
+            recipient=user,
+            notification_type=NotificationType.COMMENT_REPLY,
+        )
+
+    response = client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "interactions", "page": "1"},
+        HTTP_HX_REQUEST="true",
+    )
+
+    assert response.status_code == 200
+    notification = Notification.all_objects.filter(recipient=user).first()
+    assert notification is not None
+    assert notification.deletion_batch is not None
+    html = response.content.decode()
+    assert "Undo" in html
+    assert (
+        reverse(
+            "undo_delete_all_notifications",
+            args=[notification.deletion_batch],
+        )
+        in html
+    )
+
+
+@pytest.mark.django_db
+def test_undo_delete_all_restores_batch_and_preserves_filter(
+    client, user, user2, notification_factory
+):
+    client.force_login(user)
+    restored = [
+        notification_factory(
+            recipient=user,
+            notification_type=NotificationType.COMMENT_REPLY,
+        )
+        for _ in range(2)
+    ]
+    project_notification = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.PROJECT_STARTED,
+    )
+    other_user_notification = notification_factory(
+        recipient=user2,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+
+    client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "interactions", "page": "1"},
+        HTTP_HX_REQUEST="true",
+    )
+    batch_id = Notification.all_objects.get(pk=restored[0].pk).deletion_batch
+
+    response = client.post(
+        reverse("undo_delete_all_notifications", args=[batch_id]),
+        {"filter": "interactions", "page": "1"},
+        HTTP_HX_REQUEST="true",
+    )
+
+    assert response.status_code == 200
+    for notification in restored:
+        notification.refresh_from_db()
+        assert notification.deleted_at is None
+        assert notification.deletion_batch is None
+    assert Notification.objects.filter(pk=project_notification.pk).exists()
+    assert Notification.objects.filter(pk=other_user_notification.pk).exists()
+    assert response.context["active_filter"] == "interactions"
+    assert response["HX-Retarget"] == "#notifications-container"
+    assert response["HX-Reswap"] == "innerHTML"
+    assert response["HX-Trigger"] == "updateNotificationCount"
+    html = response.content.decode()
+    assert "2 notifications restored" in html
+    for notification in restored:
+        assert f'id="notification-{notification.pk}"' in html
+
+
+@pytest.mark.django_db
+def test_undo_delete_all_rejects_other_user_and_replay(
+    client, user, user2, notification_factory
+):
+    client.force_login(user)
+    notification = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+    client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "all"},
+        HTTP_HX_REQUEST="true",
+    )
+    batch_id = Notification.all_objects.get(pk=notification.pk).deletion_batch
+
+    client.force_login(user2)
+    response = client.post(
+        reverse("undo_delete_all_notifications", args=[batch_id]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 404
+    assert not Notification.objects.filter(pk=notification.pk).exists()
+
+    client.force_login(user)
+    response = client.post(
+        reverse("undo_delete_all_notifications", args=[batch_id]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 200
+    assert Notification.objects.filter(pk=notification.pk).exists()
+
+    response = client.post(
+        reverse("undo_delete_all_notifications", args=[batch_id]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_undo_delete_all_non_htmx_redirects(client, user, notification_factory):
+    client.force_login(user)
+    notification = notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+    client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "all"},
+        HTTP_HX_REQUEST="true",
+    )
+    batch_id = Notification.all_objects.get(pk=notification.pk).deletion_batch
+
+    response = client.post(
+        reverse("undo_delete_all_notifications", args=[batch_id]),
+    )
+
+    assert response.status_code == 302
+    assert response.url == reverse("userdashboard-notifications")
+    assert Notification.objects.filter(pk=notification.pk).exists()
+
+
+@pytest.mark.django_db
+def test_delete_all_without_notifications_has_no_undo(
+    client, user, notification_factory
+):
+    client.force_login(user)
+    notification_factory(
+        recipient=user,
+        notification_type=NotificationType.COMMENT_REPLY,
+    )
+
+    response = client.post(
+        reverse("delete_all_notifications"),
+        {"filter": "projects"},
+        HTTP_HX_REQUEST="true",
+    )
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "0 notifications deleted" in html
+    assert "Undo" not in html
+
+
+@pytest.mark.django_db
 def test_delete_and_undo_preserve_active_filter(client, user, notification_factory):
     client.force_login(user)
     notification = notification_factory(

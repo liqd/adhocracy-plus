@@ -2,13 +2,14 @@
 {% load i18n thumbnail %}
 
 {% block dashboard_content %}
+    {% url 'userdashboard-notifications' as notifications_url %}
     <h1 class="visually-hidden">
       {% trans 'Your User Overview' %}
     </h1>
 
     <h2 class="mt-sm-0 d-inline-block">
       <span id="sr-following-header" class="visually-hidden">{% trans 'Selection of projects I am following' %}</span>
-      {% trans 'Following' %}
+      <a href="{% url 'userdashboard-following' %}">{% trans 'Following' %}</a>
     </h2>
     {% if view.projects_carousel %}
       <div class="project-tile-carousel">
@@ -22,6 +23,6 @@
       </div>
     {% endif %}
 
-    {% include "a4_candy_notifications/_notification_card.html" with section_id="all_notifications" unread_count=unread_count title=all_notifications_title description="" notifications_list=all_notifications empty_icon="fa-comments" empty_message=interactions_empty pagination_required=False page_obj=None param_name="" %} 
+    {% include "a4_candy_notifications/_notification_card.html" with section_id="all_notifications" unread_count=unread_count title=all_notifications_title title_url=notifications_url description="" notifications_list=all_notifications empty_icon="fa-comments" empty_message=interactions_empty pagination_required=False page_obj=None param_name="" %}
     
 {% endblock dashboard_content %}

@@ -3871,10 +3871,15 @@ msgid "Notification"
 msgstr "Notification"
 
 #: apps/notifications/models.py:304
-#: apps/notifications/templates/a4_candy_notifications/_notifications_partial.html:4
-#: apps/userdashboard/views.py:71
 msgid "Notifications"
 msgstr "Notifications"
+
+#: apps/notifications/templates/a4_candy_notifications/_notifications_heading.html
+#, python-format
+msgid "Notifications ({{ counter }} unread)"
+msgid_plural "Notifications ({{ counter }} unread)"
+msgstr[0] "Notifications ({{ counter }} unread)"
+msgstr[1] "Notifications ({{ counter }} unread)"
 
 #: apps/notifications/strategies/base.py:35
 msgid "Your submission was accepted"
@@ -6728,17 +6733,18 @@ msgstr "Selection of projects I am following"
 msgid "You are not active in any projects yet."
 msgstr "You are not active in any projects yet."
 
-#: apps/userdashboard/views.py:68 apps/userdashboard/views.py:142
+#: apps/notifications/templates/a4_candy_notifications/_notifications_partial.html:5
+#, python-format
 msgid ""
 "All your important updates, all in one place — from reactions to your posts, "
 "to results from your saved searches, to the latest news from projects you "
-"follow. You can fine-tune what you get in Notification Settings in your "
-"account."
+"follow. You can fine-tune what you get in <a href=\"{{ settings_url }}\">"
+"Notification Settings</a> in your account."
 msgstr ""
 "All your important updates, all in one place — from reactions to your posts, "
 "to results from your saved searches, to the latest news from projects you "
-"follow. You can fine-tune what you get in Notification Settings in your "
-"account."
+"follow. You can fine-tune what you get in <a href=\"{{ settings_url }}\">"
+"Notification Settings</a> in your account."
 
 #: apps/userdashboard/views.py:74 apps/userdashboard/views.py:146
 msgid "Interactions"
@@ -8316,12 +8322,12 @@ msgstr "Delete all notifications"
 msgid "Delete all notifications: %(section)s"
 msgstr "Delete all notifications: %(section)s"
 
-#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#: apps/notifications/templates/a4_candy_notifications/_notification_actions.html
 #, python-format
-msgid "Delete %(counter)s notification? This cannot be undone."
-msgid_plural "Delete all %(counter)s notifications? This cannot be undone."
-msgstr[0] "Delete %(counter)s notification? This cannot be undone."
-msgstr[1] "Delete all %(counter)s notifications? This cannot be undone."
+msgid "Delete %(counter)s notification?"
+msgid_plural "Delete all %(counter)s notifications?"
+msgstr[0] "Delete %(counter)s notification?"
+msgstr[1] "Delete all %(counter)s notifications?"
 
 #: apps/notifications/templates/a4_candy_notifications/_notification_list.html
 msgid "Delete notification:"
@@ -8349,6 +8355,13 @@ msgid "%(count)s notification deleted"
 msgid_plural "%(count)s notifications deleted"
 msgstr[0] "%(count)s notification deleted"
 msgstr[1] "%(count)s notifications deleted"
+
+#: apps/notifications/views.py
+#, python-format
+msgid "%(count)s notification restored"
+msgid_plural "%(count)s notifications restored"
+msgstr[0] "%(count)s notification restored"
+msgstr[1] "%(count)s notifications restored"
 
 #: apps/userdashboard/templates/a4_candy_userdashboard/userdashboard_notifications.html
 msgid "Something went wrong. Please try again."

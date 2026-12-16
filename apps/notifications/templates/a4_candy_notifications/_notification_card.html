@@ -7,8 +7,12 @@
                 {% include "a4_candy_notifications/_notification_filter_toggle.html" %}
             {% else %}
                 <div class="me-md-3">
-                    <h2 class="card-title text-decoration-underline mb-1 mt-0">
-                        {{ title }}
+                    <h2 class="card-title mb-1 mt-0">
+                        {% if title_url %}
+                            <a href="{{ title_url }}">{{ title }}</a>
+                        {% else %}
+                            <span class="text-decoration-underline">{{ title }}</span>
+                        {% endif %}
                     </h2>
                     <p class="card-text small mb-0">{{ description }}</p>
                 </div>

@@ -6,6 +6,7 @@ from apps.notifications.views import DeleteNotificationView
 from apps.notifications.views import MarkAllNotificationsAsReadView
 from apps.notifications.views import MarkNotificationAsReadView
 from apps.notifications.views import NotificationCountPartialView
+from apps.notifications.views import UndoDeleteAllNotificationsView
 from apps.notifications.views import UndoDeleteNotificationView
 
 from . import views
@@ -55,6 +56,11 @@ urlpatterns = [
         "overview/notifications/delete-all/",
         DeleteAllNotificationsView.as_view(),
         name="delete_all_notifications",
+    ),
+    path(
+        "overview/notifications/undo-delete-all/<uuid:batch_id>/",
+        UndoDeleteAllNotificationsView.as_view(),
+        name="undo_delete_all_notifications",
     ),
     path(
         "overview/notifications/count/",

@@ -11,21 +11,16 @@
         {% trans 'Your Notifications' %}
     </h1>
 
-    <div class="container mt-4">
-        <div class="row">
-            <div class="col-lg-10 mx-auto">
-                <div
-                    id="notifications-container"
-                    hx-get="{% url 'userdashboard-notifications-partial' %}{% if active_filter %}?filter={{ active_filter }}{% endif %}"
-                    hx-trigger="load"
-                    data-error-message="{% trans 'Something went wrong. Please try again.' %}">
+    <div
+        id="notifications-container"
+        class="mt-4"
+        hx-get="{% url 'userdashboard-notifications-partial' %}{% if active_filter %}?filter={{ active_filter }}{% endif %}"
+        hx-trigger="load"
+        data-error-message="{% trans 'Something went wrong. Please try again.' %}">
 
-                    <div class="text-center py-4">
-                        <i class="fas fa-spinner fa-spin"></i>
-                        {% trans 'Loading notifications...' %}
-                    </div>
-                </div>
-            </div>
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin"></i>
+            {% trans 'Loading notifications...' %}
         </div>
     </div>
 

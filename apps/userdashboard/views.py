@@ -64,11 +64,6 @@ class UserDashboardOverviewView(UserDashboardBaseMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        # Translated strings
-        context["dashboard_description"] = _(
-            "All your important updates, all in one place — from reactions to your posts, to results from your saved searches, to the latest news from projects you follow. You can fine-tune what you get in Notification Settings in your account."
-        )
-
         context["all_notifications_title"] = _("Notifications")
 
         # Interactions section
@@ -144,9 +139,6 @@ class UserDashboardNotificationsBaseView(UserDashboardBaseMixin):
             page_number = self.request.GET.get("page", 1)
 
         context = {
-            "dashboard_description": _(
-                "All your important updates, all in one place — from reactions to your posts, to results from your saved searches, to the latest news from projects you follow. You can fine-tune what you get in Notification Settings in your account."
-            ),
             "active_filter": active_filter,
             "active_filter_label": {
                 "all": _("All"),

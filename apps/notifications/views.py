@@ -1,9 +1,11 @@
+import uuid
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
+from django.http import Http404
 from django.http import HttpResponse
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
@@ -284,7 +286,12 @@ class DeleteAllNotificationsView(
             Notification.objects.for_user(request.user), filter_name
         )
         count = notifications.count()
-        notifications.update(deleted_at=timezone.now())
+        batch_id = uuid.uuid4() if count else None
+        if batch_id:
+            notifications.update(
+                deleted_at=timezone.now(),
+                deletion_batch=batch_id,
+            )
 
         message = ngettext(
             "%(count)s notification deleted",
@@ -293,7 +300,55 @@ class DeleteAllNotificationsView(
         ) % {"count": count}
 
         if request.headers.get("HX-Request"):
-            return self._render_full_response(request, alert_message=message)
+            alert_undo_url = (
+                reverse("undo_delete_all_notifications", args=[batch_id])
+                if batch_id
+                else None
+            )
+            return self._render_full_response(
+                request,
+                alert_message=message,
+                alert_undo_url=alert_undo_url,
+            )
+
+        messages.success(request, message)
+        return redirect("userdashboard-notifications")
+
+
+class UndoDeleteAllNotificationsView(
+    NotificationDeleteMixin, UserDashboardNotificationsBaseView
+):
+    """Restore notifications removed by a single delete-all action."""
+
+    def post(self, request, *args, **kwargs):
+        batch_id = kwargs["batch_id"]
+        notification = Notification.all_objects.filter(
+            recipient=request.user,
+            deletion_batch=batch_id,
+            deleted_at__isnull=False,
+        ).first()
+        if notification is None:
+            raise Http404
+        notifications = Notification.all_objects.filter(
+            recipient=request.user,
+            deletion_batch=batch_id,
+            deleted_at__isnull=False,
+        )
+        count = notifications.count()
+        notifications.update(deleted_at=None, deletion_batch=None)
+
+        message = ngettext(
+            "%(count)s notification restored",
+            "%(count)s notifications restored",
+            count,
+        ) % {"count": count}
+
+        if request.headers.get("HX-Request"):
+            return self._render_full_response(
+                request,
+                alert_message=message,
+                retarget_container=True,
+            )
 
         messages.success(request, message)
         return redirect("userdashboard-notifications")

@@ -301,6 +301,13 @@ class Notification(models.Model):
         db_index=True,
         verbose_name=_("Deleted at"),
     )
+    deletion_batch = models.UUIDField(
+        null=True,
+        blank=True,
+        db_index=True,
+        editable=False,
+        verbose_name=_("Deletion batch"),
+    )
 
     # Optional links
     target_url = models.URLField(null=True, blank=True, verbose_name=_("Target URL"))
@@ -328,4 +335,5 @@ class Notification(models.Model):
     def restore(self):
         """Restore a previously soft-deleted notification."""
         self.deleted_at = None
-        self.save(update_fields=["deleted_at"])
+        self.deletion_batch = None
+        self.save(update_fields=["deleted_at", "deletion_batch"])
