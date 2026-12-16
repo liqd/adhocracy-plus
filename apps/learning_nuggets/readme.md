@@ -20,6 +20,8 @@ This app introduces the **Learning Center**, a dynamic content hub for education
 
 - **Sidebar Search**: the help sidebar can search across page titles, nugget titles and nugget descriptions. Matching is case-insensitive and also finds partial words. Results are deduplicated per page and announced to screen readers via a live region.
 
+- **Suggested Content**: editors can link a nugget to Wagtail pages and to platform pages (organisation, project, project dashboard, project settings, moderation dashboard, and each of the ten module types). When the sidebar is opened on a linked page, those nuggets are shown first in a highlighted block. Suggestions are hidden while searching and the nuggets stay in their regular categories.
+
 - **Video Block Support**  
   Repurposed a `VideoBlock` from the Liquid site and added it to the CMS. It can be embedded within any nugget to enhance interactivity. For videos larger than the 20 MB upload limit, the extras block also offers a **video embed** field that accepts YouTube or Vimeo links. The embed stays inert until the user consents; the preview image is proxied through our own origin (`embed-thumbnail` view), so the browser never contacts YouTube or Vimeo before the video is played.
 
@@ -97,6 +99,19 @@ nugget's **Icon** field. The reading time is entered in minutes in the
 > access needs a concept first (global groups/staff, Wagtail groups, or an
 > organisation FK on the category). Implementation should filter/404 at object
 > level in the views.
+
+### 5. Link Nuggets to Pages
+
+On the nugget page, open the **Suggested for pages** panel:
+
+- **Suggested platform pages** links the nugget to platform routes (organisation,
+  project, project dashboard, project settings, moderation dashboard) and to
+  each participation module type individually.
+- **Suggested pages** links the nugget to specific Wagtail pages.
+
+The platform page types are seeded by a data migration and can only be renamed
+or reordered. Their `key` is matched against the current URL, so it must not be
+changed in code without a migration.
 
 ---
 

@@ -1,14 +1,22 @@
+from django import forms
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+from modelcluster.fields import ParentalKey
+from modelcluster.fields import ParentalManyToManyField
 from wagtail.admin.panels import FieldPanel
+from wagtail.admin.panels import MultiFieldPanel
+from wagtail.admin.panels import MultipleChooserPanel
+from wagtail.admin.panels import PageChooserPanel
 from wagtail.fields import StreamField
 from wagtail.images import get_image_model_string
 from wagtail.models import Orderable
 from wagtail.models import Page
+from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
+from wagtail.snippets.views.snippets import SnippetViewSet
 
 from .blocks import LearningContentBlock
 
@@ -32,6 +40,52 @@ class PermissionLevel(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class LearningPageContext(models.Model):
+    """Linkable platform page type used for sidebar suggestions.
+
+    The rows are seeded by a data migration. ``key`` is the stable identifier
+    used by the matcher and must not be edited through the admin.
+    """
+
+    key = models.CharField(max_length=64, unique=True, editable=False)
+    label = models.CharField(max_length=120)
+    order = models.IntegerField(default=0)
+
+    panels = [
+        FieldPanel("key", read_only=True),
+        FieldPanel("label"),
+        FieldPanel("order"),
+    ]
+
+    class Meta:
+        ordering = ["order", "label"]
+        verbose_name = "Learning Page Context"
+        verbose_name_plural = "Learning Page Contexts"
+
+    def __str__(self):
+        return self.label
+
+
+class LearningPageContextPermissionPolicy(ModelPermissionPolicy):
+    """Allow editing contexts, but not creating or deleting them."""
+
+    def user_has_permission(self, user, action):
+        return action not in {"add", "delete"} and super().user_has_permission(
+            user, action
+        )
+
+
+class LearningPageContextViewSet(SnippetViewSet):
+    model = LearningPageContext
+
+    @property
+    def permission_policy(self):
+        return LearningPageContextPermissionPolicy(self.model)
+
+
+register_snippet(LearningPageContextViewSet)
 
 
 @register_snippet
@@ -160,6 +214,13 @@ class LearningNuggetPage(Page, Orderable):
         blank=True,
     )
 
+    suggested_contexts = ParentalManyToManyField(
+        "LearningPageContext",
+        blank=True,
+        related_name="nuggets",
+        verbose_name=_("Suggested platform pages"),
+    )
+
     search_fields = Page.search_fields + [
         index.SearchField("content"),
     ]
@@ -170,6 +231,20 @@ class LearningNuggetPage(Page, Orderable):
         FieldPanel("read_length"),
         FieldPanel("content"),
         FieldPanel("order"),
+        MultiFieldPanel(
+            [
+                FieldPanel(
+                    "suggested_contexts",
+                    widget=forms.CheckboxSelectMultiple,
+                ),
+                MultipleChooserPanel(
+                    "suggested_pages",
+                    chooser_field_name="page",
+                ),
+            ],
+            heading=_("Suggested for pages"),
+            classname="collapsible",
+        ),
     ]
 
     parent_page_types = ["LearningCenterPage"]
@@ -187,3 +262,35 @@ class LearningNuggetPage(Page, Orderable):
     class Meta:
         verbose_name = "Learning Nugget Page"
         ordering = ["order"]
+
+
+class LearningNuggetSuggestedPage(Orderable):
+    """A Wagtail page on which a learning nugget is suggested."""
+
+    nugget = ParentalKey(
+        "LearningNuggetPage",
+        on_delete=models.CASCADE,
+        related_name="suggested_pages",
+    )
+    page = models.ForeignKey(
+        "wagtailcore.Page",
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("Page"),
+    )
+
+    panels = [PageChooserPanel("page")]
+
+    class Meta:
+        ordering = ["sort_order"]
+        verbose_name = "Suggested page"
+        verbose_name_plural = "Suggested pages"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nugget", "page"],
+                name="unique_nugget_suggested_page",
+            )
+        ]
+
+    def __str__(self):
+        return self.page.title if self.page_id else ""

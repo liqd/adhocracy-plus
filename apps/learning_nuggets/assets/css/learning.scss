@@ -4,6 +4,7 @@ $learning-pill-bg: #e8effa;
 $learning-border: #ddd;
 $learning-muted: #555;
 $learning-content-width: 428px;
+$learning-recommendation-text: #14509f;
 
 @import './learning_sidebar';
 
@@ -224,6 +225,32 @@ $learning-content-width: 428px;
   }
 }
 
+.learning-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 12px;
+  border-radius: 4px;
+  background-color: $learning-pill-bg;
+
+  &__title {
+    margin: 0;
+    padding-bottom: 4px;
+    color: $learning-recommendation-text;
+    font-family: $font-family-base;
+    font-weight: 400;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
 .learning-pill {
   display: inline-block;
   padding: 6px 4px;
@@ -359,6 +386,10 @@ $learning-content-width: 428px;
     line-height: 1.25rem;
     white-space: nowrap;
   }
+}
+
+.learning-suggestion {
+  border-color: $body-bg;
 }
 
 .learning-nugget-header {

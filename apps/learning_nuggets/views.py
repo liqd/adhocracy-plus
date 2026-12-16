@@ -18,42 +18,16 @@ from django.views.generic import DetailView
 from django.views.generic import ListView
 
 from .models import LearningCategory
-from .models import LearningCenterPage
-from .models import LearningNuggetPage
+from .suggestions import request_from_path
+from .suggestions import suggested_nuggets
+from .visibility import live_public_center
+from .visibility import live_public_nuggets
 
 EMBED_THUMBNAIL_SALT = "learning-nuggets-embed-thumbnail"
 EMBED_THUMBNAIL_TIMEOUT = 5
 EMBED_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
 EMBED_THUMBNAIL_CACHE_SECONDS = 60 * 60 * 24 * 7
 EMBED_THUMBNAIL_CACHE_PREFIX = "learning-nuggets-embed-thumbnail:"
-
-
-def live_public_nuggets():
-    """Only live pages that are not inside a private section.
-
-    The custom Learning Center views bypass ``wagtail.urls``, so the standard
-    live / privacy filtering has to be applied explicitly.
-    """
-    return (
-        LearningNuggetPage.objects.live()
-        .public()
-        .select_related("category", "icon")
-        .order_by("order")
-    )
-
-
-def live_public_center():
-    """Return the live Learning Center page if it is publicly viewable.
-
-    The custom views bypass ``wagtail.urls``, so the page's own view
-    restrictions are not enforced by Wagtail. If a center exists but is
-    private, the whole Learning Center is hidden (mirroring the ``.public()``
-    filtering used for nuggets).
-    """
-    page = LearningCenterPage.objects.live().public().first()
-    if page is None and LearningCenterPage.objects.live().exists():
-        raise Http404
-    return page
 
 
 WORD_RE = re.compile(r"\w+")
@@ -271,6 +245,15 @@ def build_search_summary(query, result_count, corrected_query=None):
     return result_summary
 
 
+def permission_level_sort_key(level):
+    """Sort key for the category index, ordered by the editable levels."""
+    return (
+        level is None,
+        level.order if level is not None else 0,
+        level.name if level is not None else "",
+    )
+
+
 class HtmxTemplateMixin:
     """Mixin to serve the partial template for htmx requests.
 
@@ -292,6 +275,7 @@ class HtmxTemplateMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_htmx"] = self.is_htmx
+        context["from_path"] = request_from_path(self.request)
         return context
 
 
@@ -337,7 +321,12 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
 
         if query:
             # Search results replace the category index in the partial.
+            context["suggested_nuggets"] = []
             return context
+
+        context["suggested_nuggets"] = suggested_nuggets(
+            self.request, context["from_path"]
+        )
 
         categories = list(context.get("grouped_categories", []))
 
@@ -365,11 +354,7 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
         # permission level are always shown last so they are never dropped.
         context["grouped_categories"] = sorted(
             grouped.values(),
-            key=lambda group: (
-                group["permission_level"] is None,
-                group["permission_level"].order if group["permission_level"] else 0,
-                group["permission_level"].name if group["permission_level"] else "",
-            ),
+            key=lambda group: permission_level_sort_key(group["permission_level"]),
         )
 
         return context
