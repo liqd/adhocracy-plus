@@ -15,7 +15,7 @@ from apps.learning_nuggets.models import LearningNuggetPage
 from apps.learning_nuggets.models import LearningNuggetSuggestedPage
 from apps.learning_nuggets.models import LearningPageContext
 from apps.learning_nuggets.models import PermissionLevel
-from apps.learning_nuggets.page_contexts import STATIC_PAGE_CONTEXTS
+from apps.learning_nuggets.page_contexts import VIEW_NAME_CONTEXTS
 from apps.learning_nuggets.suggestions import clean_from_path
 from apps.learning_nuggets.suggestions import request_from_path
 from apps.learning_nuggets.suggestions import resolve_page_contexts
@@ -66,6 +66,33 @@ def _link_context(nugget, key):
     nugget.suggested_contexts.add(_context(key))
     # ``ParentalManyToManyField`` writes its changes on the next page save.
     nugget.save()
+
+
+def _setup_suggestion(
+    context_key="project",
+    title="Registration",
+    slug="registration",
+    *,
+    category=None,
+    read_length=None,
+    order=None,
+):
+    center = _setup_center()
+    if category is None:
+        category = LearningCategory.objects.create(
+            name="Participants", permission_level=_level()
+        )
+    nugget = _add_nugget(
+        center,
+        category,
+        title,
+        slug,
+        read_length=read_length,
+        order=order,
+    )
+    if context_key:
+        _link_context(nugget, context_key)
+    return center, category, nugget
 
 
 def _suggested_section(content):
@@ -263,11 +290,7 @@ def test_index_shows_suggested_nuggets(client, project):
 
 @pytest.mark.django_db
 def test_index_without_suggestions_shows_regular_content(client):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    _add_nugget(center, category, "Regular nugget", "regular")
+    _setup_suggestion(context_key=None, title="Regular nugget", slug="regular")
 
     response = client.get(
         reverse("learning_nuggets:index"),
@@ -282,12 +305,7 @@ def test_index_without_suggestions_shows_regular_content(client):
 
 @pytest.mark.django_db
 def test_draft_nugget_is_not_suggested(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Draft nugget", "draft-nugget")
-    _link_context(nugget, "project")
+    _, _, nugget = _setup_suggestion(title="Draft nugget", slug="draft-nugget")
     nugget.live = False
     nugget.save()
 
@@ -302,12 +320,7 @@ def test_draft_nugget_is_not_suggested(client, project):
 
 @pytest.mark.django_db
 def test_private_center_does_not_leak_suggestions(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Private nugget", "private-nugget")
-    _link_context(nugget, "project")
+    center, _, _ = _setup_suggestion(title="Private nugget", slug="private-nugget")
     PageViewRestriction.objects.create(page=center, restriction_type="login")
 
     response = client.get(
@@ -321,10 +334,12 @@ def test_private_center_does_not_leak_suggestions(client, project):
 
 @pytest.mark.django_db
 def test_suggestions_without_permission_level_are_shown(client, project):
-    center = _setup_center()
     category = LearningCategory.objects.create(name="Unassigned")
-    nugget = _add_nugget(center, category, "Unassigned nugget", "unassigned-nugget")
-    _link_context(nugget, "project")
+    _setup_suggestion(
+        category=category,
+        title="Unassigned nugget",
+        slug="unassigned-nugget",
+    )
 
     content = client.get(
         reverse("learning_nuggets:index"),
@@ -339,13 +354,7 @@ def test_suggestions_without_permission_level_are_shown(client, project):
 
 @pytest.mark.django_db
 def test_suggestion_links_persist_through_publish():
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Published nugget", "published-nugget")
-    context = _context("project")
-    nugget.suggested_contexts.add(context)
+    _, _, nugget = _setup_suggestion(title="Published nugget", slug="published-nugget")
 
     site = Site.objects.filter(is_default_site=True).first()
     page = _cms_page(site)
@@ -409,12 +418,7 @@ def test_page_contexts_cannot_be_bulk_deleted(client, admin):
 
 @pytest.mark.django_db
 def test_search_hides_suggestions(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
+    _setup_suggestion()
 
     response = client.get(
         reverse("learning_nuggets:index"),
@@ -460,11 +464,9 @@ def test_suggestions_for_wagtail_page(client):
     assert site is not None
     page = _cms_page(site)
 
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
+    _, _, nugget = _setup_suggestion(
+        context_key=None, title="CMS nugget", slug="cms-nugget"
     )
-    nugget = _add_nugget(center, category, "CMS nugget", "cms-nugget")
     LearningNuggetSuggestedPage.objects.create(nugget=nugget, page=page)
 
     content = client.get(
@@ -484,11 +486,9 @@ def test_private_wagtail_page_does_not_leak_suggestions(client, user):
     page = _cms_page(site)
     PageViewRestriction.objects.create(page=page, restriction_type="login")
 
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
+    _, _, nugget = _setup_suggestion(
+        context_key=None, title="CMS nugget", slug="cms-nugget"
     )
-    nugget = _add_nugget(center, category, "CMS nugget", "cms-nugget")
     LearningNuggetSuggestedPage.objects.create(nugget=nugget, page=page)
     url = reverse("learning_nuggets:index")
     params = {"from": page.get_url()}
@@ -503,19 +503,14 @@ def test_private_wagtail_page_does_not_leak_suggestions(client, user):
 
 @pytest.mark.django_db
 def test_category_and_detail_links_forward_from(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    slug = "registration"
-    _add_nugget(center, category, "Registration", slug)
+    _, category, nugget = _setup_suggestion()
     from_path = _project_url(project)
     category_url = reverse(
         "learning_nuggets:category", kwargs={"category_slug": category.slug}
     )
     detail_url = reverse(
         "learning_nuggets:nugget-detail",
-        kwargs={"category_slug": category.slug, "nugget_slug": slug},
+        kwargs={"category_slug": category.slug, "nugget_slug": nugget.slug},
     )
 
     category_content = client.get(
@@ -535,11 +530,7 @@ def test_category_and_detail_links_forward_from(client, project):
 
 @pytest.mark.django_db
 def test_search_result_links_forward_from(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
+    _, category, nugget = _setup_suggestion()
     from_path = _project_url(project)
     nugget_url = reverse(
         "learning_nuggets:nugget-detail",
@@ -556,75 +547,27 @@ def test_search_result_links_forward_from(client, project):
 
 
 @pytest.mark.django_db
-def test_index_uses_current_url_header_as_fallback(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
-
-    response = client.get(
-        reverse("learning_nuggets:index"),
-        HTTP_HX_REQUEST="true",
-        HTTP_HX_CURRENT_URL=f"http://testserver{_project_url(project)}",
-    )
-
-    content = response.content.decode()
-    assert "Recommendations for this page" in content
-    assert f'data-learning-from="{_project_url(project)}"' in content
-
-
-@pytest.mark.django_db
-def test_empty_from_falls_back_to_current_url_header(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
+@pytest.mark.parametrize("params", [{}, {"from": ""}, {"from": "http://[/"}])
+def test_index_falls_back_to_current_url_header(client, project, params):
+    _setup_suggestion()
     from_path = _project_url(project)
 
     response = client.get(
         reverse("learning_nuggets:index"),
-        {"from": ""},
+        params,
         HTTP_HX_REQUEST="true",
         HTTP_HX_CURRENT_URL=f"http://testserver{from_path}",
     )
 
     content = response.content.decode()
+    assert response.status_code == 200
     assert "Recommendations for this page" in content
     assert f'data-learning-from="{from_path}"' in content
 
 
 @pytest.mark.django_db
-def test_malformed_from_falls_back_to_current_url_header(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
-
-    response = client.get(
-        reverse("learning_nuggets:index"),
-        {"from": "http://[/"},
-        HTTP_HX_REQUEST="true",
-        HTTP_HX_CURRENT_URL=f"http://testserver{_project_url(project)}",
-    )
-
-    assert response.status_code == 200
-    assert "Recommendations for this page" in response.content.decode()
-
-
-@pytest.mark.django_db
 def test_full_learning_center_page_uses_from_in_sidebar_controls(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
+    _setup_suggestion()
     from_path = _project_url(project)
     index_url = reverse("learning_nuggets:index")
 
@@ -670,11 +613,7 @@ def test_toggle_drops_invitation_path(rf):
 
 @pytest.mark.django_db
 def test_invitation_path_is_not_emitted_in_learning_center(client):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    _add_nugget(center, category, "Registration", "registration")
+    _setup_suggestion(context_key=None)
     token_path = "/liqd-orga/projects/participant-invites/secret-token/"
 
     content = client.get(
@@ -695,12 +634,11 @@ def test_private_module_does_not_leak_suggestions(client, project, module, admin
     module.blueprint_type = "BS"
     module.save()
 
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
+    _setup_suggestion(
+        context_key="module:BS",
+        title="Brainstorming help",
+        slug="brainstorming-help",
     )
-    nugget = _add_nugget(center, category, "Brainstorming help", "brainstorming-help")
-    _link_context(nugget, "module:BS")
     url = reverse("learning_nuggets:index")
     params = {"from": _module_url(module)}
 
@@ -717,16 +655,12 @@ def test_seeded_page_contexts_cover_static_contexts_and_blueprints():
     seeded = set(LearningPageContext.objects.values_list("key", flat=True))
     blueprint_keys = {f"module:{blueprint.type}" for _, blueprint in blueprints}
 
-    assert seeded == set(STATIC_PAGE_CONTEXTS) | blueprint_keys
+    assert seeded == set(VIEW_NAME_CONTEXTS.values()) | blueprint_keys
 
 
 @pytest.mark.django_db
 def test_nugget_edit_form_renders_suggestion_panels(client, admin):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
+    _, _, nugget = _setup_suggestion(context_key=None)
     client.force_login(admin)
 
     response = client.get(reverse("wagtailadmin_pages:edit", args=[nugget.pk]))
@@ -740,12 +674,7 @@ def test_nugget_edit_form_renders_suggestion_panels(client, admin):
 
 @pytest.mark.django_db
 def test_nugget_links_use_clean_push_url(client, project):
-    center = _setup_center()
-    category = LearningCategory.objects.create(
-        name="Participants", permission_level=_level()
-    )
-    nugget = _add_nugget(center, category, "Registration", "registration")
-    _link_context(nugget, "project")
+    _setup_suggestion()
 
     content = client.get(
         reverse("learning_nuggets:index"),

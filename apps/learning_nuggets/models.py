@@ -72,9 +72,9 @@ class LearningPageContextPermissionPolicy(ModelPermissionPolicy):
     """Allow editing contexts, but not creating or deleting them."""
 
     def user_has_permission(self, user, action):
-        if action in {"add", "delete"}:
-            return False
-        return super().user_has_permission(user, action)
+        return action not in {"add", "delete"} and super().user_has_permission(
+            user, action
+        )
 
 
 class LearningPageContextViewSet(SnippetViewSet):

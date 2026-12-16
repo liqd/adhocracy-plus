@@ -13,7 +13,7 @@ from adhocracy4.modules import models as module_models
 
 from .page_contexts import MODULE_CONTEXT_PREFIX
 from .page_contexts import MODULE_VIEW_NAME
-from .page_contexts import STATIC_PAGE_CONTEXTS
+from .page_contexts import VIEW_NAME_CONTEXTS
 from .visibility import live_public_nuggets
 
 MAX_FROM_PATH_LENGTH = 500
@@ -28,11 +28,7 @@ ALLOWED_FROM_VIEW_NAMES = frozenset(
         WAGTAIL_SERVE_VIEW,
         LANDING_PAGE_VIEW,
         MODULE_VIEW_NAME,
-    }
-    | {
-        view_name
-        for view_names in STATIC_PAGE_CONTEXTS.values()
-        for view_name in view_names
+        *VIEW_NAME_CONTEXTS,
     }
 )
 
@@ -130,48 +126,38 @@ def _module_blueprint_type(module_slug, user):
     return module.blueprint_type or ""
 
 
-def _page_is_viewable(page, request):
-    """Return whether the request may view the matched Wagtail page."""
-    return all(
-        restriction.accept_request(request)
-        for restriction in page.get_view_restrictions()
-    )
-
-
 def resolve_page_contexts(request, from_path):
     """Return the matched platform context keys and Wagtail page IDs."""
     if not from_path:
         return set(), set()
 
     match = _resolve(from_path)
-    if match is not None and match.view_name in (
-        WAGTAIL_SERVE_VIEW,
-        LANDING_PAGE_VIEW,
-    ):
-        # ``find_for_request`` caches its route on the request. This view is
-        # not served by Wagtail, so nothing else reads that cache afterwards.
-        page = Page.find_for_request(request, from_path)
-        if page is not None and _page_is_viewable(page, request):
-            return set(), {page.pk}
-        return set(), set()
-
     if match is None:
         return set(), set()
 
-    context_keys = {
-        key
-        for key, view_names in STATIC_PAGE_CONTEXTS.items()
-        if match.view_name in view_names
-    }
+    if match.view_name in (WAGTAIL_SERVE_VIEW, LANDING_PAGE_VIEW):
+        # ``find_for_request`` caches its route on the request. This view is
+        # not served by Wagtail, so nothing else reads that cache afterwards.
+        page = Page.find_for_request(request, from_path)
+        if page is not None and all(
+            restriction.accept_request(request)
+            for restriction in page.get_view_restrictions()
+        ):
+            return set(), {page.pk}
+        return set(), set()
+
+    context_key = VIEW_NAME_CONTEXTS.get(match.view_name)
+    if context_key:
+        return {context_key}, set()
 
     if match.view_name == MODULE_VIEW_NAME:
         blueprint_type = _module_blueprint_type(
             match.kwargs.get("module_slug"), request.user
         )
         if blueprint_type:
-            context_keys.add(f"{MODULE_CONTEXT_PREFIX}{blueprint_type}")
+            return {f"{MODULE_CONTEXT_PREFIX}{blueprint_type}"}, set()
 
-    return context_keys, set()
+    return set(), set()
 
 
 def suggested_nuggets(request, from_path):
