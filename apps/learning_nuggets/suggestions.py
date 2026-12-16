@@ -1,5 +1,6 @@
 """Resolve the page a sidebar request was opened on to suggested nuggets."""
 
+from urllib.parse import unquote
 from urllib.parse import urlsplit
 
 from django.db.models import Q
@@ -28,22 +29,10 @@ def learning_center_prefix():
     return urlsplit(reverse("learning_nuggets:index")).path.rstrip("/")
 
 
-def clean_from_path(value):
-    """Return a safe same-origin path, or an empty string.
-
-    The sidebar passes the page it was opened on as ``from``. The value is only
-    used to look up suggestions, but it still must resolve to a path and must
-    not point back into the Learning Center.
-    """
-    raw = (value or "").strip()
-    if raw.startswith("//"):
-        return ""
-
-    try:
-        path = urlsplit(raw).path[:MAX_FROM_PATH_LENGTH]
-    except ValueError:
-        return ""
-    if not path.startswith("/"):
+def _sanitise_path(path):
+    """Return a safe path within the platform, or an empty string."""
+    path = path[:MAX_FROM_PATH_LENGTH]
+    if not path.startswith("/") or path.startswith(("//", "/\\")):
         return ""
 
     prefix = learning_center_prefix()
@@ -52,18 +41,45 @@ def clean_from_path(value):
     return path
 
 
+def clean_from_path(value):
+    """Return a safe same-origin path, or an empty string.
+
+    The sidebar passes the page it was opened on as ``from``. The value is only
+    used to look up suggestions, but it still must resolve to a path and must
+    not point back into the Learning Center.
+    """
+    raw = (value or "").strip()
+    if raw.startswith(("//", "/\\")):
+        return ""
+
+    try:
+        path = urlsplit(raw).path
+    except ValueError:
+        return ""
+    return _sanitise_path(path)
+
+
 def request_from_path(request):
     """Return the origin page path for a sidebar request.
 
     The explicit ``from`` parameter is authoritative. ``HX-Current-URL`` is a
     fallback for deep links and for links that forgot to forward the value; it
     is only trusted when it does not point back into the Learning Center (htmx
-    updates it when navigating within the sidebar).
+    updates it when navigating within the sidebar). The browser sends the
+    header percent-encoded, so its path is decoded before matching.
     """
     from_path = clean_from_path(request.GET.get("from"))
     if from_path:
         return from_path
-    return clean_from_path(request.headers.get("HX-Current-URL", ""))
+
+    header = request.headers.get("HX-Current-URL", "")
+    if not header:
+        return ""
+    try:
+        header_path = urlsplit(header).path
+    except ValueError:
+        return ""
+    return _sanitise_path(unquote(header_path))
 
 
 def _resolve(path):
@@ -90,6 +106,14 @@ def _module_blueprint_type(module_slug):
     )
 
 
+def _page_is_viewable(page, request):
+    """Return whether the request may view the matched Wagtail page."""
+    return all(
+        restriction.accept_request(request)
+        for restriction in page.get_view_restrictions()
+    )
+
+
 def resolve_page_contexts(request, from_path):
     """Return the matched platform context keys and Wagtail page IDs."""
     if not from_path:
@@ -103,7 +127,9 @@ def resolve_page_contexts(request, from_path):
         # ``find_for_request`` caches its route on the request. This view is
         # not served by Wagtail, so nothing else reads that cache afterwards.
         page = Page.find_for_request(request, from_path)
-        return set(), {page.pk} if page is not None else set()
+        if page is not None and _page_is_viewable(page, request):
+            return set(), {page.pk}
+        return set(), set()
 
     if match is None:
         return set(), set()
@@ -138,13 +164,4 @@ def suggested_nuggets(request, from_path):
     # detail URL), so they are not suggested either.
     return list(
         live_public_nuggets().filter(category__isnull=False).filter(filters).distinct()
-    )
-
-
-def permission_level_sort_key(level):
-    """Sort key used by the category index and the suggestion groups."""
-    return (
-        level is None,
-        level.order if level is not None else 0,
-        level.name if level is not None else "",
     )

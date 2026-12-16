@@ -35,7 +35,7 @@
 
                             <ul class="learning-category__nuggets u-list-reset">
                                 {% for nugget in entry.nuggets %}
-                                    {% include "a4_candy_learning_nuggets/includes/nugget_link.html" with nugget=nugget %}
+                                    {% include "a4_candy_learning_nuggets/includes/nugget_link.html" with nugget=nugget suggested=False %}
                                 {% empty %}
                                     <li class="learning-category__empty">
                                         {% translate 'No learning nuggets available in this category.' %}

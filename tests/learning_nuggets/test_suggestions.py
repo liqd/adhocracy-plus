@@ -1,17 +1,21 @@
 import pytest
+from django.template.loader import render_to_string
 from django.urls import reverse
 from wagtail.models import Page
 from wagtail.models import PageViewRestriction
 from wagtail.models import Site
 
 from apps.cms.pages.models import EmptyPage
+from apps.dashboard.blueprints import blueprints
 from apps.learning_nuggets.models import LearningCategory
 from apps.learning_nuggets.models import LearningCenterPage
 from apps.learning_nuggets.models import LearningNuggetPage
 from apps.learning_nuggets.models import LearningNuggetSuggestedPage
 from apps.learning_nuggets.models import LearningPageContext
 from apps.learning_nuggets.models import PermissionLevel
+from apps.learning_nuggets.page_contexts import STATIC_PAGE_CONTEXTS
 from apps.learning_nuggets.suggestions import clean_from_path
+from apps.learning_nuggets.suggestions import request_from_path
 from apps.learning_nuggets.suggestions import resolve_page_contexts
 
 
@@ -29,12 +33,13 @@ def _setup_center():
     return center
 
 
-def _add_nugget(center, category, title, slug, read_length=None):
+def _add_nugget(center, category, title, slug, read_length=None, order=None):
     nugget = LearningNuggetPage(
         title=title,
         slug=slug,
         category=category,
         read_length=read_length,
+        order=order or 0,
     )
     center.add_child(instance=nugget)
     return nugget
@@ -94,6 +99,8 @@ def _module_url(module):
     [
         ("/org/projects/foo/", "/org/projects/foo/"),
         ("https://example.org/org/", "/org/"),
+        ("https://example.org//evil/", ""),
+        ("/\\evil/", ""),
         ("//evil.example/org/", ""),
         ("http://[/", ""),
         ("/learning-center/", ""),
@@ -105,6 +112,24 @@ def _module_url(module):
 )
 def test_clean_from_path(value, expected):
     assert clean_from_path(value) == expected
+
+
+def test_request_from_path_decodes_current_url_header(rf):
+    request = rf.get(
+        "/learning-center/",
+        HTTP_HX_CURRENT_URL="https://example.org/info/%C3%BCber/",
+    )
+
+    assert request_from_path(request) == "/info/über/"
+
+
+def test_request_from_path_rejects_protocol_relative_header(rf):
+    request = rf.get(
+        "/learning-center/",
+        HTTP_HX_CURRENT_URL="https://example.org//evil/",
+    )
+
+    assert request_from_path(request) == ""
 
 
 @pytest.mark.django_db
@@ -183,10 +208,20 @@ def test_index_shows_suggested_nuggets(client, project):
         name="Moderators", permission_level=moderator
     )
     general_nugget = _add_nugget(
-        center, participant_category, "General nugget", "general", read_length=5
+        center,
+        participant_category,
+        "General nugget",
+        "general",
+        read_length=5,
+        order=10,
     )
     moderator_nugget = _add_nugget(
-        center, moderator_category, "Moderator nugget", "moderator", read_length=3
+        center,
+        moderator_category,
+        "Moderator nugget",
+        "moderator",
+        read_length=3,
+        order=20,
     )
     _link_context(general_nugget, "project")
     _link_context(moderator_nugget, "project")
@@ -207,14 +242,14 @@ def test_index_shows_suggested_nuggets(client, project):
     assert "Teilnehmer:in" not in section
     assert "Moderator:in" not in section
     assert "learning-suggestions__title" in content
-    assert content.count('class="learning-suggestion"') == 2
+    assert section.count("learning-nugget learning-suggestion") == 2
     # Recommendations use the regular nugget card sizes and show the reading time.
     assert "learning-nugget__icon" in section
     assert "learning-nugget__read-time" in section
     assert "5 min read" in section
     assert "3 min read" in section
     # Suggested links forward the origin page.
-    assert f"?from={from_path}" in content
+    assert f"?from={from_path}" in section
 
 
 @pytest.mark.django_db
@@ -338,6 +373,10 @@ def test_page_contexts_cannot_be_created_or_deleted(client, admin):
     assert client.get(edit_url).status_code == 200
     assert client.get(add_url).status_code in {302, 403}
     assert client.get(delete_url).status_code in {302, 403}
+    count = LearningPageContext.objects.count()
+    assert client.post(add_url, {"label": "New", "order": 1}).status_code in {302, 403}
+    assert client.post(delete_url).status_code in {302, 403}
+    assert LearningPageContext.objects.count() == count
 
 
 @pytest.mark.django_db
@@ -431,6 +470,29 @@ def test_suggestions_for_wagtail_page(client):
 
 
 @pytest.mark.django_db
+def test_private_wagtail_page_does_not_leak_suggestions(client, user):
+    site = Site.objects.filter(is_default_site=True).first()
+    page = _cms_page(site)
+    PageViewRestriction.objects.create(page=page, restriction_type="login")
+
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    nugget = _add_nugget(center, category, "CMS nugget", "cms-nugget")
+    LearningNuggetSuggestedPage.objects.create(nugget=nugget, page=page)
+    url = reverse("learning_nuggets:index")
+    params = {"from": page.get_url()}
+
+    anonymous = client.get(url, params, HTTP_HX_REQUEST="true").content.decode()
+    assert "Recommendations for this page" not in anonymous
+
+    client.force_login(user)
+    authenticated = client.get(url, params, HTTP_HX_REQUEST="true").content.decode()
+    assert "Recommendations for this page" in authenticated
+
+
+@pytest.mark.django_db
 def test_category_and_detail_links_forward_from(client, project):
     center = _setup_center()
     category = LearningCategory.objects.create(
@@ -450,12 +512,14 @@ def test_category_and_detail_links_forward_from(client, project):
     category_content = client.get(
         category_url, {"from": from_path}, HTTP_HX_REQUEST="true"
     ).content.decode()
-    assert f"?from={from_path}" in category_content
+    index_url = reverse("learning_nuggets:index")
+    assert f'hx-get="{index_url}?from={from_path}"' in category_content
+    assert f'hx-get="{detail_url}?from={from_path}"' in category_content
 
     detail_content = client.get(
         detail_url, {"from": from_path}, HTTP_HX_REQUEST="true"
     ).content.decode()
-    assert f"?from={from_path}" in detail_content
+    assert f'hx-get="{index_url}?from={from_path}"' in detail_content
 
 
 @pytest.mark.django_db
@@ -464,8 +528,12 @@ def test_search_result_links_forward_from(client, project):
     category = LearningCategory.objects.create(
         name="Participants", permission_level=_level()
     )
-    _add_nugget(center, category, "Registration", "registration")
+    nugget = _add_nugget(center, category, "Registration", "registration")
     from_path = _project_url(project)
+    nugget_url = reverse(
+        "learning_nuggets:nugget-detail",
+        kwargs={"category_slug": category.slug, "nugget_slug": nugget.slug},
+    )
 
     content = client.get(
         reverse("learning_nuggets:index"),
@@ -473,7 +541,7 @@ def test_search_result_links_forward_from(client, project):
         HTTP_HX_REQUEST="true",
     ).content.decode()
 
-    assert f"?from={from_path}" in content
+    assert f'hx-get="{nugget_url}?from={from_path}"' in content
 
 
 @pytest.mark.django_db
@@ -529,6 +597,36 @@ def test_full_learning_center_page_uses_from_in_sidebar_controls(client, project
 
     assert f'<input type="hidden" name="from" value="{from_path}">' in content
     assert f'hx-get="{index_url}?from={from_path}"' in content
+
+
+@pytest.mark.django_db
+def test_full_learning_center_page_falls_back_to_request_path(client):
+    _setup_center()
+    index_url = reverse("learning_nuggets:index")
+
+    content = client.get(index_url).content.decode()
+
+    assert f'<input type="hidden" name="from" value="{index_url}">' in content
+    assert f'hx-get="{index_url}?from={index_url}"' in content
+
+
+def test_toggle_falls_back_to_request_path(rf):
+    request = rf.get("/liqd-orga/projects/suggestion-demo/")
+
+    html = render_to_string(
+        "a4_candy_learning_nuggets/includes/learning_toggle.html",
+        {"request": request},
+    )
+
+    assert "?from=/liqd-orga/projects/suggestion-demo/" in html
+
+
+@pytest.mark.django_db
+def test_seeded_page_contexts_cover_static_contexts_and_blueprints():
+    seeded = set(LearningPageContext.objects.values_list("key", flat=True))
+    blueprint_keys = {f"module:{blueprint.type}" for _, blueprint in blueprints}
+
+    assert seeded == set(STATIC_PAGE_CONTEXTS) | blueprint_keys
 
 
 @pytest.mark.django_db

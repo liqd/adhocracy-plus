@@ -1,7 +1,7 @@
 {% load i18n wagtailimages_tags %}
 {% url 'learning_nuggets:nugget-detail' category_slug=nugget.category.slug nugget_slug=nugget.slug as nugget_url %}
 {% if not suggested %}<li>{% endif %}
-    <a class="{% if suggested %}learning-suggestion{% else %}learning-nugget{% endif %}"
+    <a class="learning-nugget{% if suggested %} learning-suggestion{% endif %}"
        href="{{ nugget_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        {% if is_htmx %}
        hx-get="{{ nugget_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"

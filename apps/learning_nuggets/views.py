@@ -18,7 +18,6 @@ from django.views.generic import DetailView
 from django.views.generic import ListView
 
 from .models import LearningCategory
-from .suggestions import permission_level_sort_key
 from .suggestions import request_from_path
 from .suggestions import suggested_nuggets
 from .visibility import live_public_center
@@ -244,6 +243,15 @@ def build_search_summary(query, result_count, corrected_query=None):
             "results": result_summary,
         }
     return result_summary
+
+
+def permission_level_sort_key(level):
+    """Sort key for the category index, ordered by the editable levels."""
+    return (
+        level is None,
+        level.order if level is not None else 0,
+        level.name if level is not None else "",
+    )
 
 
 class HtmxTemplateMixin:

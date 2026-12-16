@@ -17,5 +17,9 @@ class ProtectedPageContextDeleteBulkAction(DeleteBulkAction):
     def check_perm(self, snippet):
         return False
 
+    @classmethod
+    def execute_action(cls, objects, user=None, **kwargs):
+        return 0, 0
+
 
 hooks.register("register_bulk_action", ProtectedPageContextDeleteBulkAction, order=100)
