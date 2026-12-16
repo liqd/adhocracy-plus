@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 from django.urls import reverse
 
+from adhocracy4.comments.models import Comment
 from tests.mapideas.factories import MapIdeaFactory
 
 
@@ -194,3 +195,24 @@ def test_mark_all_read_marks_comments_and_ideas(apiclient, idea, comment_factory
     assert unread_comment.is_reviewed is True
     assert read_comment.is_reviewed is True
     assert idea.is_reviewed is True
+
+
+@pytest.mark.django_db
+def test_orphaned_comment_does_not_break_sorted_list(apiclient, idea, comment_factory):
+    comment = comment_factory(content_object=idea)
+    Comment.objects.filter(pk=comment.pk).update(object_pk=999999)
+    project = idea.project
+    _login_moderator(apiclient, project)
+
+    for ordering in ("-created", "-num_reports"):
+        response = apiclient.get(
+            _url(project) + f"?content_type=all&is_reviewed=all&ordering={ordering}"
+        )
+
+        assert response.status_code == 200
+        item = next(
+            item
+            for item in response.data
+            if item["item_type"] == "comment" and item["pk"] == comment.pk
+        )
+        assert item["url"] == project.get_absolute_url()

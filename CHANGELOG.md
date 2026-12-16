@@ -39,6 +39,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
 
+- Moderation dashboard: keep sorting working when comments reference deleted content
 
 ## v2611.4
 

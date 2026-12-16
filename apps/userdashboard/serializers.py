@@ -66,6 +66,14 @@ def get_creator_profile_url(instance):
         return ""
 
 
+def get_comment_url(comment):
+    try:
+        return comment.get_absolute_url()
+    except AttributeError:
+        project = getattr(comment, "project", None)
+        return project.get_absolute_url() if project else ""
+
+
 class ModerationCommentSerializer(serializers.ModelSerializer):
     comment_url = serializers.SerializerMethodField()
     is_unread = serializers.SerializerMethodField()
@@ -98,7 +106,7 @@ class ModerationCommentSerializer(serializers.ModelSerializer):
         ]
 
     def get_comment_url(self, instance):
-        return instance.get_absolute_url()
+        return get_comment_url(instance)
 
     def get_is_modified(self, comment):
         return comment.modified is not None
@@ -209,7 +217,7 @@ class ModerationCommentItemSerializer(ModerationItemMixin, ModerationCommentSeri
         return None
 
     def get_url(self, comment):
-        return comment.get_absolute_url()
+        return get_comment_url(comment)
 
     def get_moderate_url(self, comment):
         return ""
