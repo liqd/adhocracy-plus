@@ -39,7 +39,10 @@ def clean_from_path(value):
     if raw.startswith("//"):
         return ""
 
-    path = urlsplit(raw).path[:MAX_FROM_PATH_LENGTH]
+    try:
+        path = urlsplit(raw).path[:MAX_FROM_PATH_LENGTH]
+    except ValueError:
+        return ""
     if not path.startswith("/"):
         return ""
 

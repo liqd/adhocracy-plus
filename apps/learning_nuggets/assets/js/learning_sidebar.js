@@ -282,10 +282,18 @@ document.addEventListener('DOMContentLoaded', function () {
   const sidebarUrl = normaliseSidebarUrl(sidebarParam)
   if (sidebarUrl && window.htmx) {
     // Forward the page the deep link was opened on, so suggestions and the
-    // "back" links inside the sidebar know where to return to.
+    // "back" links inside the sidebar know where to return to. The browser
+    // pathname is percent-encoded, while Django's `request.path` (used by the
+    // toggle and search form) is decoded, so decode it here as well.
+    let originPath = window.location.pathname
+    try {
+      originPath = decodeURIComponent(originPath)
+    } catch {
+      // Keep the encoded path if it contains a malformed escape.
+    }
     const deepLink = new URL(sidebarUrl, window.location.origin)
     if (!deepLink.searchParams.has('from')) {
-      deepLink.searchParams.set('from', window.location.pathname)
+      deepLink.searchParams.set('from', originPath)
     }
     setOpen(true, false)
     window.htmx.ajax('GET', deepLink.pathname + deepLink.search, {

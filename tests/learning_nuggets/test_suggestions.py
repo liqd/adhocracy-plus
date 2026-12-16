@@ -95,6 +95,7 @@ def _module_url(module):
         ("/org/projects/foo/", "/org/projects/foo/"),
         ("https://example.org/org/", "/org/"),
         ("//evil.example/org/", ""),
+        ("http://[/", ""),
         ("/learning-center/", ""),
         ("/learning-center/foo/", ""),
         ("org/projects/foo/", ""),
@@ -340,6 +341,25 @@ def test_page_contexts_cannot_be_created_or_deleted(client, admin):
 
 
 @pytest.mark.django_db
+def test_page_contexts_cannot_be_bulk_deleted(client, admin):
+    context = LearningPageContext.objects.first()
+    client.force_login(admin)
+    bulk_url = reverse(
+        "wagtail_bulk_action",
+        args=[
+            LearningPageContext._meta.app_label,
+            LearningPageContext._meta.model_name,
+            "delete",
+        ],
+    )
+
+    response = client.post(f"{bulk_url}?id={context.pk}")
+
+    assert response.status_code == 302
+    assert LearningPageContext.objects.filter(pk=context.pk).exists()
+
+
+@pytest.mark.django_db
 def test_search_hides_suggestions(client, project):
     center = _setup_center()
     category = LearningCategory.objects.create(
@@ -472,6 +492,43 @@ def test_index_uses_current_url_header_as_fallback(client, project):
     )
 
     assert "Recommendations for this page" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_malformed_from_falls_back_to_current_url_header(client, project):
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    nugget = _add_nugget(center, category, "Registration", "registration")
+    _link_context(nugget, "project")
+
+    response = client.get(
+        reverse("learning_nuggets:index"),
+        {"from": "http://[/"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_CURRENT_URL=f"http://testserver{_project_url(project)}",
+    )
+
+    assert response.status_code == 200
+    assert "Recommendations for this page" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_full_learning_center_page_uses_from_in_sidebar_controls(client, project):
+    center = _setup_center()
+    category = LearningCategory.objects.create(
+        name="Participants", permission_level=_level()
+    )
+    nugget = _add_nugget(center, category, "Registration", "registration")
+    _link_context(nugget, "project")
+    from_path = _project_url(project)
+    index_url = reverse("learning_nuggets:index")
+
+    content = client.get(index_url, {"from": from_path}).content.decode()
+
+    assert f'<input type="hidden" name="from" value="{from_path}">' in content
+    assert f'hx-get="{index_url}?from={from_path}"' in content
 
 
 @pytest.mark.django_db

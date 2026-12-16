@@ -5,7 +5,7 @@
         aria-label="{% translate 'Help' %}"
         aria-controls="learning-sidebar"
         aria-expanded="false"
-        hx-get="{% url 'learning_nuggets:index' %}?from={{ request.path|urlencode }}"
+        hx-get="{% url 'learning_nuggets:index' %}?from={{ from_path|default:request.path|urlencode }}"
         hx-target="#learning-content"
         hx-swap="innerHTML"
         hx-sync="#learning-sidebar:replace">
