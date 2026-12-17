@@ -30,6 +30,9 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 
 ### Fixed
 
+- Footer: add missing netiquette link
+- Dashboard: module images use the new brand primary colour
+- Ideas: the back link on the create form returns to the module
 - Notifications: moderator invitations are also sent to unregistered email addresses
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
