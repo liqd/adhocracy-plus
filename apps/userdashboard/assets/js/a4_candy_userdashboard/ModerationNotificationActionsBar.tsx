@@ -1,6 +1,5 @@
 import React from 'react'
 import django from 'django'
-import { ReplyOutlineIcon } from './ReplyOutlineIcon'
 
 interface ModerationNotificationActionsBarProps {
   isEditing?: boolean
@@ -72,7 +71,7 @@ export const ModerationNotificationActionsBar = (props: ModerationNotificationAc
       >
         {isEditing
           ? <i className="fas fa-pen" aria-hidden="true" />
-          : <ReplyOutlineIcon />}
+          : <i className="fas fa-reply" aria-hidden="true" />}
         <span className="ms-2">
           {isEditing ? translated.editFeedback : translated.giveFeedback}
         </span>
