@@ -7,6 +7,11 @@ module.exports = {
       return fmt.replace(/%\((\w+)\)s/g, function (_, k) { return data[k] })
     }
     const values = Object.values(data)
-    return values.length > 0 ? String(values[0]) : fmt
+    let index = 0
+    return fmt.replace(/%s/g, function () {
+      const value = values[index]
+      index += 1
+      return value === undefined ? '' : String(value)
+    })
   }
 }

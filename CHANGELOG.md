@@ -17,6 +17,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
   "Send test email to me" action using a ``[TEST]`` subject prefix. The preview
   uses the same email template as the actual send and includes the current,
   unsaved form values.
+- Moderation dashboard: ideas show their formatted text, images and inline official feedback
 
 ### Changed
 
@@ -27,6 +28,8 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
   @react-leaflet/core to 3 `[breaking change]`
 - documents: replace the unmaintained react-flip-move with
   @formkit/auto-animate.
+- Moderation dashboard: projects can be filtered by open/resolved status and sorted
+- Moderation dashboard: comments and ideas can be filtered by read status and resolved or hidden directly in the list
 
 ### Fixed
 
@@ -37,7 +40,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Invitations: only the invited email address can accept a participation or moderator invite
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
-
+- Moderation dashboard: keep sorting working when comments reference deleted content or idea images cannot be read
 
 ## v2611.4
 
