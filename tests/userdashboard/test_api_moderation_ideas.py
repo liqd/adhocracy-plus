@@ -192,6 +192,24 @@ def test_idea_image_urls(apiclient, idea):
 
 
 @pytest.mark.django_db
+def test_invalid_idea_image_does_not_break_sorted_list(apiclient, idea):
+    project = idea.project
+    _login_moderator(apiclient, project)
+    idea.image = SimpleUploadedFile(
+        "broken.jpg", b"not an image", content_type="image/jpeg"
+    )
+    idea.save(ignore_modified=True)
+
+    response = apiclient.get(
+        _items_url(project) + "?content_type=ideas&ordering=-created"
+    )
+
+    assert response.status_code == 200
+    item = next(item for item in response.data if item["pk"] == idea.pk)
+    assert item["image"] is None
+
+
+@pytest.mark.django_db
 def test_map_idea_has_feedback_api_url(apiclient, idea):
     map_idea = MapIdeaFactory(module=idea.module)
     project = idea.project

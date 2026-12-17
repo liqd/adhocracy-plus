@@ -38,8 +38,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Ideas: the back link on the create form returns to the module
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
-
-- Moderation dashboard: keep sorting working when comments reference deleted content
+- Moderation dashboard: keep sorting working when comments reference deleted content or idea images cannot be read
 
 ## v2611.4
 

@@ -2,6 +2,7 @@ from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
 from django.utils.translation import gettext as _
+from easy_thumbnails.exceptions import EasyThumbnailsError
 from easy_thumbnails.files import get_thumbnailer
 from rest_framework import serializers
 from rest_framework.serializers import raise_errors_on_nested_writes
@@ -21,11 +22,14 @@ IDEA_TEXT_MAX_CHARS = 500
 def get_idea_image(idea):
     if _is_hidden(idea) or not idea.image:
         return None
-    thumbnailer = get_thumbnailer(idea.image)
-    return {
-        "thumbnail": thumbnailer["idea_thumbnail"].url,
-        "full": thumbnailer["idea_image"].url,
-    }
+    try:
+        thumbnailer = get_thumbnailer(idea.image)
+        return {
+            "thumbnail": thumbnailer["idea_thumbnail"].url,
+            "full": thumbnailer["idea_image"].url,
+        }
+    except (EasyThumbnailsError, OSError):
+        return None
 
 
 def _is_hidden(instance):
@@ -47,7 +51,7 @@ def get_creator_image(instance):
     try:
         if creator.avatar:
             return get_thumbnailer(creator.avatar)["avatar"].url
-    except AttributeError:
+    except (AttributeError, EasyThumbnailsError, OSError):
         pass
     try:
         if creator.avatar_fallback:
