@@ -20,7 +20,7 @@
                     <nav class="breadcrumbs" aria-label="{% translate 'breadcrumbs' %}">
                         <ul>
                             <li>
-                                <a href="{{ module.get_detail_url }}" data-step-wizard-back-link>
+                                <a href="{{ module.get_absolute_url }}" data-step-wizard-back-link>
                                     <i class="fa fa-arrow-left" aria-hidden="true"></i>
                                     {% translate 'go back' %}</a>
                             </li>
@@ -31,7 +31,7 @@
                     {% if form.errors %}
                         <div class="errorlist" role="alert">{% translate 'An error occured while evaluating your data. Please check the data you entered again.' %}</div>
                     {% endif %}
-                    {% include "a4_candy_ideas/includes/idea_form.html" with idea=idea cancel=module.get_detail_url wizard=True %}
+                    {% include "a4_candy_ideas/includes/idea_form.html" with idea=idea cancel=module.get_absolute_url wizard=True %}
                 </div>
             </div>
             {% include 'footer_upper.html' with organisation=module.project.organisation %}

@@ -38,6 +38,29 @@ def test_create_view(
 
 
 @pytest.mark.django_db
+def test_create_view_back_link_points_to_module(client, phase_factory, user):
+    phase = phase_factory(phase_content=phases.IssuePhase())
+    module = phase.module
+    url = reverse(
+        "a4_candy_ideas:idea-create",
+        kwargs={
+            "organisation_slug": module.project.organisation.slug,
+            "module_slug": module.slug,
+        },
+    )
+    assert module.get_absolute_url() != module.get_detail_url
+    with freeze_phase(phase):
+        client.login(username=user.email, password="password")
+        response = client.get(url)
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert (
+            f'<a href="{module.get_absolute_url()}" data-step-wizard-back-link>'
+            in content
+        )
+
+
+@pytest.mark.django_db
 def test_anonymous_cannot_create_idea(client, phase_factory):
     phase = phase_factory(phase_content=phases.IssuePhase())
     module = phase.module
