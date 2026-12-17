@@ -78,7 +78,9 @@
                 <li><a href="{% url 'wagtail_serve' 'info/datenschutz/' %}">{% translate "Data protection policy" %}</a></li>
                 <li><a href="{% url 'wagtail_serve' 'info/nutzungsbedingungen/' %}">{% translate "Terms of use" %}</a></li>
                 <li><a href="{% url 'wagtail_serve' 'info/impressum/' %}">{% translate "Imprint" %}</a></li>
-                <li><a href="{% url 'wagtail_serve' 'info/code-of-conduct/' %}">{% translate "Netiquette" %}</a></li>
+                {% with netiquette_page=settings.a4_candy_cms_settings.ImportantPages.netiquette %}
+                <li><a href="{% if netiquette_page %}{{ netiquette_page.url }}{% else %}{% url 'wagtail_serve' 'info/code-of-conduct/' %}{% endif %}">{% translate "Netiquette" %}</a></li>
+                {% endwith %}
             </ul>
         </div>
     </div>
