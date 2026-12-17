@@ -1,5 +1,9 @@
+from urllib.parse import urlencode
+
 from django import template
 from django.urls import reverse
+from django.utils.html import escape
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
@@ -27,19 +31,23 @@ def render_notification_with_links(notification):
         if "}" in part:
             key, rest = part.split("}", 1)
             if key in context:
+                # Translate stored raw string and escape before inserting it.
+                value = _(context[key])
                 if f"{key}_url" in context:
                     mark_read_url = reverse(
                         "mark_notification_as_read", args=[notification.id]
                     )
                     redirect_url = context[f"{key}_url"]
-                    result.append(
-                        # translate stored raw string
-                        f'<a href="{mark_read_url}?redirect_to={redirect_url}">{_(context[key])}</a>'
+                    href = "{}?{}".format(
+                        mark_read_url,
+                        urlencode({"redirect_to": redirect_url}),
                     )
+                    result.append(format_html('<a href="{}">{}</a>', href, value))
                 else:
-                    result.append(_(context[key]))
-            result.append(rest)
+                    result.append(format_html("{}", value))
+            result.append(escape(rest))
         else:
-            result.append(part)
+            result.append(escape(part))
 
+    # Every dynamic and template value above is escaped, so joining is safe.
     return mark_safe("".join(result))

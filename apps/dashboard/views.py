@@ -2,8 +2,10 @@ from django.apps import apps
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.http import HttpResponseRedirect
+from django.urls import Resolver404
 from django.urls import resolve
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 from django.views.generic.detail import SingleObjectMixin
@@ -20,6 +22,17 @@ from adhocracy4.rules import mixins as rules_mixins
 from apps.projects.mixins import ProjectDetailDisplayMixin
 
 from .forms import DashboardProjectCreateForm
+
+
+def _safe_referrer(request):
+    referrer = request.POST.get("referrer") or request.headers.get("Referer")
+    if referrer and url_has_allowed_host_and_scheme(
+        referrer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return referrer
+    return None
 
 
 class ModuleBlueprintListView(
@@ -125,10 +138,9 @@ class ModulePublishView(SingleObjectMixin, mixins.DashboardBaseMixin, generic.Vi
         return HttpResponseRedirect(self.get_next())
 
     def get_next(self):
-        if "referrer" in self.request.POST:
-            return self.request.POST["referrer"]
-        elif "Referer" in self.request.headers:
-            return self.request.headers["Referer"]
+        referrer = _safe_referrer(self.request)
+        if referrer:
+            return referrer
 
         return reverse(
             "a4dashboard:project-edit",
@@ -210,11 +222,12 @@ class ModuleDeleteView(mixins.DashboardBaseMixin, generic.DeleteView):
         return self.get_object().project
 
     def get_success_url(self):
-        referrer = self.request.POST.get("referrer", None) or self.request.headers.get(
-            "Referer", None
-        )
+        referrer = _safe_referrer(self.request)
         if referrer:
-            view, args, kwargs = resolve(referrer)
+            try:
+                kwargs = resolve(referrer).kwargs
+            except Resolver404:
+                kwargs = {}
             if (
                 "module_slug" not in kwargs
                 or not kwargs["module_slug"] == self.get_object().slug
@@ -230,10 +243,9 @@ class ModuleDeleteView(mixins.DashboardBaseMixin, generic.DeleteView):
         )
 
     def get_failure_url(self):
-        if "referrer" in self.request.POST:
-            return self.request.POST["referrer"]
-        elif "Referer" in self.request.headers:
-            return self.request.headers["Referer"]
+        referrer = _safe_referrer(self.request)
+        if referrer:
+            return referrer
 
         return reverse(
             "a4dashboard:project-edit",

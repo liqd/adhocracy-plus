@@ -7,6 +7,7 @@ from django.conf import settings
 from django.template.loader import get_template
 from django.urls import reverse
 from django.utils import translation
+from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from sentry_sdk import capture_message
@@ -138,14 +139,21 @@ class EmailAplus(Email):
                         PROJECT_LINK_TEXT, project.get_absolute_url()
                     )
 
-            if "subject" in context:
-                context["subject"] = mark_safe(context["subject"])
+            subject = context.get("subject")
 
             parts = []
             for part_type in ("subject", "txt", "html"):
+                if subject is not None:
+                    # Keep the subject verbatim in the plain-text parts, but
+                    # escape it when it is rendered inside the HTML email.
+                    context["subject"] = (
+                        escape(subject) if part_type == "html" else mark_safe(subject)
+                    )
                 context["part_type"] = part_type
                 parts.append(template.render(context))
                 context.pop("part_type")
+            if subject is not None:
+                context["subject"] = subject
         return tuple(parts)
 
     def get_html_link(self, link_text, url):

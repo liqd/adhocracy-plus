@@ -178,6 +178,31 @@ def test_user_cannot_add_idea_after_phase(
 
 
 @pytest.mark.django_db
+def test_idea_rejects_category_from_other_module(
+    apiclient, user, phase_factory, idea_factory, category_factory
+):
+    phase, module, project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    other_phase, other_module, other_project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    other_category = category_factory(module=other_module)
+    url = reverse("ideas-list", kwargs={"module_pk": module.pk})
+    data = {
+        "name": "cross module idea",
+        "description": "this is the description",
+        "category": other_category.pk,
+    }
+    apiclient.force_authenticate(user=user)
+    with freeze_phase(phase):
+        response = apiclient.post(url, data, format="json")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not Idea.objects.filter(name="cross module idea").exists()
+
+
+@pytest.mark.django_db
 def test_initiator_can_update_idea(apiclient, idea):
     url = reverse("ideas-detail", kwargs={"module_pk": idea.module.pk, "pk": idea.pk})
     data = {

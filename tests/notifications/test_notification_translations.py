@@ -43,7 +43,7 @@ class TestContextValueTranslation:
         assert "Feedback on your" in result
         assert "mark-as-read" in result
         assert "comment" in result
-        assert "redirect_to=http://example.com/comment/1/" in result
+        assert "redirect_to=http%3A%2F%2Fexample.com%2Fcomment%2F1%2F" in result
 
     def test_non_link_value_does_not_crash_on_data_strings(self):
         """Data values (project names, usernames) pass through _() harmlessly."""
@@ -151,3 +151,60 @@ class TestIntegrationSignalTriggers:
         assert (
             notification.context["content_type_display"] == "idea"
         ), "content_type_display should be raw 'idea'"
+
+
+@pytest.mark.django_db
+class TestNotificationXSSEscaping:
+    def test_escapes_html_in_non_link_context_value(self):
+        notification = NotificationFactory(
+            message_template="New content {content} created",
+            context={"content": "<script>alert(1)</script>"},
+            notification_type=NotificationType.USER_CONTENT_CREATED,
+        )
+        with translation.override("en"):
+            result = render_notification_with_links(notification)
+
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in result
+        assert "<script>" not in result
+
+    def test_escapes_html_in_link_context_value(self):
+        notification = NotificationFactory(
+            message_template="Feedback on your {comment}",
+            context={
+                "comment": '<img src=x onerror="alert(1)">',
+                "comment_url": "http://example.com/comment/1/",
+            },
+            notification_type=NotificationType.MODERATOR_COMMENT_FEEDBACK,
+        )
+        with translation.override("en"):
+            result = render_notification_with_links(notification)
+
+        assert "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;" in result
+        assert "<img" not in result
+
+    def test_escapes_and_url_encodes_redirect_url(self):
+        notification = NotificationFactory(
+            message_template="Feedback on your {comment}",
+            context={
+                "comment": "comment",
+                "comment_url": ('http://example.com/?a=1&b=" onclick="alert(1)'),
+            },
+            notification_type=NotificationType.MODERATOR_COMMENT_FEEDBACK,
+        )
+        with translation.override("en"):
+            result = render_notification_with_links(notification)
+
+        assert "redirect_to=http%3A%2F%2Fexample.com%2F%3Fa%3D1%26b%3D%22" in result
+        assert 'onclick="alert(1)"' not in result
+
+    def test_escapes_html_in_message_template(self):
+        notification = NotificationFactory(
+            message_template="<script>alert(1)</script> {project}",
+            context={"project": "Project"},
+            notification_type=NotificationType.PROJECT_STARTED,
+        )
+        with translation.override("en"):
+            result = render_notification_with_links(notification)
+
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in result
+        assert "<script>" not in result

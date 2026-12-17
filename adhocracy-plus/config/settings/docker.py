@@ -3,6 +3,8 @@ from datetime import timedelta
 
 from .dev import *
 
+_DEV_SECRET_KEY = SECRET_KEY
+
 DEBUG = False
 
 # The container always binds port 8004, so the port suffix from dev.py would
@@ -113,6 +115,22 @@ def _load_json_value(name, default="{}"):
 
 _instance = _load_json_value("APLUS_CONFIG")
 globals().update(_instance)
+
+if globals().get("SECRET_KEY") in (
+    None,
+    "",
+    _DEV_SECRET_KEY,
+    "dev-only-secret",
+):
+    env_secret_key = os.environ.get("SECRET_KEY")
+    if env_secret_key and env_secret_key not in (_DEV_SECRET_KEY, "dev-only-secret"):
+        SECRET_KEY = env_secret_key
+    else:
+        from django.core.exceptions import ImproperlyConfigured
+
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be configured via APLUS_CONFIG or SECRET_KEY."
+        )
 
 if _APLUS_INSTANCE_ENV.get("APLUS_SOCIAL_ACCOUNTS"):
     SOCIALACCOUNT_PROVIDERS = json.loads(_APLUS_INSTANCE_ENV["APLUS_SOCIAL_ACCOUNTS"])

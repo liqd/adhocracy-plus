@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.db import models
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from modelcluster.fields import ParentalKey
 from wagtail.admin.panels import FieldPanel
@@ -125,9 +126,14 @@ class FormPage(WagtailCaptchaEmailForm):
         return submission
 
     def render_landing_page(self, request, form_submission=None, *args, **kwargs):
-        if "Referer" in request.headers and request.headers.get("Referer"):
+        referer = request.headers.get("Referer")
+        if referer and url_has_allowed_host_and_scheme(
+            referer,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
             messages.add_message(request, messages.SUCCESS, self.thank_you_text)
-            return redirect(request.headers["Referer"])
+            return redirect(referer)
         return super().render_landing_page(request, form_submission, *args, **kwargs)
 
     def get_form_fields(self):

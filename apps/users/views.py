@@ -12,6 +12,7 @@ from django.core.validators import validate_email
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import check_for_language
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
@@ -304,14 +305,15 @@ class GuestCreateView(AuthModalMixin, FormView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_success_url(self):
-        next_url = self.request.POST.get("next")
+        next_url = self.request.POST.get("next") or self.request.GET.get("next")
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            return next_url
 
-        if not next_url:
-            next_url = self.request.GET.get("next")
-        if not next_url:
-            next_url = "/"
-
-        return next_url
+        return "/"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

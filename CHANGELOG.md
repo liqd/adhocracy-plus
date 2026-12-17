@@ -32,6 +32,9 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
+- Security: escape notification text and URL parameters; validate redirect targets in notifications, guest signup, dashboard and contact form flows
+- Security: scope invitation deletion and acceptance, social sharepic and module/category API access, and reject unsafe moderation fields or image uploads
+- Security: escape email subjects in HTML emails, require CSRF protection for summary feedback, harden embed thumbnail proxying and fail fast on default Docker secret keys
 
 
 ## v2611.4

@@ -47,6 +47,8 @@ def test_signup_from_participant_invite_skips_email_verification(
 
 @pytest.mark.django_db
 def test_user_can_accept(client, participant_invite, user):
+    user.email = participant_invite.email
+    user.save()
     url = participant_invite.get_absolute_url()
     response = client.get(url)
     assert response.status_code == 200
@@ -66,6 +68,7 @@ def test_user_can_accept(client, participant_invite, user):
     )
 
     data = {"accept": ""}
+    mail.outbox.clear()
 
     organisation_slug = participant_invite.project.organisation.slug
     url = reverse(
@@ -86,8 +89,11 @@ def test_user_can_accept(client, participant_invite, user):
 
 @pytest.mark.django_db
 def test_user_can_reject(client, participant_invite, user):
+    user.email = participant_invite.email
+    user.save()
     client.login(username=user.email, password="password")
     data = {"reject": ""}
+    mail.outbox.clear()
 
     organisation_slug = participant_invite.project.organisation.slug
     url = reverse(
@@ -104,3 +110,21 @@ def test_user_can_reject(client, participant_invite, user):
     user_mails = get_emails_for_address(user.email)
     assert len(user_mails) == 0
     assert ParticipantInvite.objects.all().count() == 0
+
+
+@pytest.mark.django_db
+def test_user_with_other_email_cannot_accept(client, participant_invite, user):
+    client.login(username=user.email, password="password")
+    url = reverse(
+        "project-participant-invite-update",
+        kwargs={
+            "organisation_slug": participant_invite.project.organisation.slug,
+            "invite_token": participant_invite.token,
+        },
+    )
+
+    response = client.post(url, {"accept": ""})
+
+    assert response.status_code == 403
+    assert ParticipantInvite.objects.all().count() == 1
+    assert user not in participant_invite.project.participants.all()

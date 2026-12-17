@@ -27,7 +27,11 @@ EMBED_THUMBNAIL_SALT = "learning-nuggets-embed-thumbnail"
 EMBED_THUMBNAIL_TIMEOUT = 5
 EMBED_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
 EMBED_THUMBNAIL_CACHE_SECONDS = 60 * 60 * 24 * 7
+EMBED_THUMBNAIL_TOKEN_MAX_AGE = 60 * 60 * 24 * 7
 EMBED_THUMBNAIL_CACHE_PREFIX = "learning-nuggets-embed-thumbnail:"
+EMBED_THUMBNAIL_ALLOWED_CONTENT_TYPES = frozenset(
+    {"image/gif", "image/jpeg", "image/png", "image/webp"}
+)
 
 
 WORD_RE = re.compile(r"\w+")
@@ -407,7 +411,7 @@ def _fetch_embed_thumbnail(url):
             request, timeout=EMBED_THUMBNAIL_TIMEOUT
         ) as response:
             content_type = response.headers.get_content_type()
-            if not content_type.startswith("image/"):
+            if content_type not in EMBED_THUMBNAIL_ALLOWED_CONTENT_TYPES:
                 return None
             content = response.read(EMBED_THUMBNAIL_MAX_BYTES + 1)
     except (urllib.error.URLError, OSError, ValueError):
@@ -427,7 +431,11 @@ def embed_thumbnail(request, token):
     Vimeo before the user consents to loading the video.
     """
     try:
-        url = signing.loads(token, salt=EMBED_THUMBNAIL_SALT)
+        url = signing.loads(
+            token,
+            salt=EMBED_THUMBNAIL_SALT,
+            max_age=EMBED_THUMBNAIL_TOKEN_MAX_AGE,
+        )
     except signing.BadSignature:
         raise Http404
 
@@ -446,4 +454,5 @@ def embed_thumbnail(request, token):
     content, content_type = cached
     response = HttpResponse(content, content_type=content_type)
     response["Cache-Control"] = f"public, max-age={EMBED_THUMBNAIL_CACHE_SECONDS}"
+    response["X-Content-Type-Options"] = "nosniff"
     return response

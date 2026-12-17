@@ -1,6 +1,3 @@
-from urllib.parse import urlparse
-
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
@@ -10,6 +7,7 @@ from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import UpdateView
 from django.views.generic import View
 from guest_user.functions import is_guest_user
@@ -27,9 +25,12 @@ from .tasks import send_upcoming_event_notifications
 from .utils import get_notifications_by_section
 
 
-def is_safe_url(url):
-    parsed = urlparse(url)
-    return not parsed.netloc or parsed.netloc in settings.ALLOWED_HOSTS
+def is_safe_url(request, url):
+    return url_has_allowed_host_and_scheme(
+        url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    )
 
 
 class NotificationSettingsView(
@@ -106,11 +107,14 @@ class MarkNotificationAsReadView(LoginRequiredMixin, View):
         notification.mark_as_read()
 
         redirect_to = request.GET.get("redirect_to")
-        if redirect_to and is_safe_url(redirect_to):
+        if redirect_to and is_safe_url(request, redirect_to):
             return redirect(redirect_to)
 
         messages.success(request, "Notification marked as read")
-        return redirect(request.META.get("HTTP_REFERER", "home"))
+        referer = request.headers.get("Referer", "")
+        if referer and is_safe_url(request, referer):
+            return redirect(referer)
+        return redirect("/")
 
 
 class NotificationCountPartialView(UserDashboardNotificationsBaseView):
