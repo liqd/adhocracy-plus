@@ -53,68 +53,71 @@ User = get_user_model()
 logger = logging.getLogger(__name__)
 
 
-class ParticipantInviteDetailView(generic.DetailView):
+INVITE_EMAIL_MISMATCH_MESSAGE = _(
+    "This invitation was sent to a different email address. "
+    "Please log in with the invited email address."
+)
+
+
+class AbstractInviteDetailView(generic.DetailView):
+    slug_field = "token"
+    slug_url_kwarg = "invite_token"
+    update_url_name = None
+
+    def dispatch(self, request, invite_token, *args, **kwargs):
+        invite = self.get_object()
+        if request.user.is_authenticated:
+            if invite.email.lower() != request.user.email.lower():
+                messages.error(request, INVITE_EMAIL_MISMATCH_MESSAGE)
+                return redirect("landing_page")
+            return redirect(
+                self.update_url_name,
+                organisation_slug=invite.project.organisation.slug,
+                invite_token=invite_token,
+            )
+        get_adapter().stash_verified_email(request, invite.email)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ParticipantInviteDetailView(AbstractInviteDetailView):
     model = models.ParticipantInvite
+    update_url_name = "project-participant-invite-update"
+
+
+class AbstractInviteUpdateView(LoginRequiredMixin, generic.UpdateView):
     slug_field = "token"
     slug_url_kwarg = "invite_token"
 
-    def dispatch(self, request, invite_token, *args, **kwargs):
+    def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            return redirect(
-                "project-participant-invite-update",
-                organisation_slug=self.get_object().project.organisation.slug,
-                invite_token=invite_token,
-            )
-        else:
             invite = self.get_object()
-            get_adapter().stash_verified_email(request, invite.email)
-            return super().dispatch(request, *args, **kwargs)
+            if invite.email.lower() != request.user.email.lower():
+                messages.error(request, INVITE_EMAIL_MISMATCH_MESSAGE)
+                return redirect("landing_page")
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        if form.is_accepted():
+            form.instance.accept(self.request.user)
+            return redirect(form.instance.project.get_absolute_url())
+        else:
+            form.instance.reject()
+            return redirect("/")
 
 
-class ParticipantInviteUpdateView(LoginRequiredMixin, generic.UpdateView):
+class ParticipantInviteUpdateView(AbstractInviteUpdateView):
     model = models.ParticipantInvite
     form_class = forms.ParticipantInviteForm
-    slug_field = "token"
-    slug_url_kwarg = "invite_token"
-
-    def form_valid(self, form):
-        if form.is_accepted():
-            form.instance.accept(self.request.user)
-            return redirect(form.instance.project.get_absolute_url())
-        else:
-            form.instance.reject()
-            return redirect("/")
 
 
-class ModeratorInviteDetailView(generic.DetailView):
+class ModeratorInviteDetailView(AbstractInviteDetailView):
     model = models.ModeratorInvite
-    slug_field = "token"
-    slug_url_kwarg = "invite_token"
-
-    def dispatch(self, request, invite_token, *args, **kwargs):
-        if request.user.is_authenticated:
-            return redirect(
-                "project-moderator-invite-update",
-                organisation_slug=self.get_object().project.organisation.slug,
-                invite_token=invite_token,
-            )
-        else:
-            return super().dispatch(request, *args, **kwargs)
+    update_url_name = "project-moderator-invite-update"
 
 
-class ModeratorInviteUpdateView(LoginRequiredMixin, generic.UpdateView):
+class ModeratorInviteUpdateView(AbstractInviteUpdateView):
     model = models.ModeratorInvite
     form_class = forms.ModeratorInviteForm
-    slug_field = "token"
-    slug_url_kwarg = "invite_token"
-
-    def form_valid(self, form):
-        if form.is_accepted():
-            form.instance.accept(self.request.user)
-            return redirect(form.instance.project.get_absolute_url())
-        else:
-            form.instance.reject()
-            return redirect("/")
 
 
 class AbstractProjectUserInviteListView(

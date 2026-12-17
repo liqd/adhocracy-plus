@@ -46,8 +46,10 @@ def test_signup_from_participant_invite_skips_email_verification(
 
 
 @pytest.mark.django_db
-def test_user_can_accept(client, participant_invite, user):
-    url = participant_invite.get_absolute_url()
+def test_user_can_accept(client, participant_invite_factory, user):
+    invite = participant_invite_factory(email=user.email)
+    mail.outbox.clear()
+    url = invite.get_absolute_url()
     response = client.get(url)
     assert response.status_code == 200
     assert (
@@ -59,20 +61,18 @@ def test_user_can_accept(client, participant_invite, user):
     assert response.status_code == 302
     assert redirect_target(response) == "project-participant-invite-update"
     assert ParticipantInvite.objects.all().count() == 1
-    assert str(
-        ParticipantInvite.objects.first()
-    ) == "Participation invite to {} for {}".format(
-        participant_invite.project, participant_invite.email
+    assert str(ParticipantInvite.objects.first()) == (
+        "Participation invite to {} for {}".format(invite.project, invite.email)
     )
 
     data = {"accept": ""}
 
-    organisation_slug = participant_invite.project.organisation.slug
+    organisation_slug = invite.project.organisation.slug
     url = reverse(
         "project-participant-invite-update",
         kwargs={
             "organisation_slug": organisation_slug,
-            "invite_token": participant_invite.token,
+            "invite_token": invite.token,
         },
     )
 
@@ -85,16 +85,44 @@ def test_user_can_accept(client, participant_invite, user):
 
 
 @pytest.mark.django_db
-def test_user_can_reject(client, participant_invite, user):
+def test_user_with_other_email_cannot_accept_invite(
+    client, participant_invite_factory, user
+):
+    invite = participant_invite_factory(email="invited@example.org")
+    assert invite.email != user.email
+    client.login(username=user.email, password="password")
+
+    response = client.get(invite.get_absolute_url())
+    assert response.status_code == 302
+    assert redirect_target(response) == "landing_page"
+
+    url = reverse(
+        "project-participant-invite-update",
+        kwargs={
+            "organisation_slug": invite.project.organisation.slug,
+            "invite_token": invite.token,
+        },
+    )
+    response = client.post(url, {"accept": ""})
+    assert response.status_code == 302
+    assert redirect_target(response) == "landing_page"
+    assert ParticipantInvite.objects.filter(pk=invite.pk).exists()
+    assert user not in invite.project.participants.all()
+
+
+@pytest.mark.django_db
+def test_user_can_reject(client, participant_invite_factory, user):
+    invite = participant_invite_factory(email=user.email)
+    mail.outbox.clear()
     client.login(username=user.email, password="password")
     data = {"reject": ""}
 
-    organisation_slug = participant_invite.project.organisation.slug
+    organisation_slug = invite.project.organisation.slug
     url = reverse(
         "project-participant-invite-update",
         kwargs={
             "organisation_slug": organisation_slug,
-            "invite_token": participant_invite.token,
+            "invite_token": invite.token,
         },
     )
 
