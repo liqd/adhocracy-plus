@@ -63,6 +63,17 @@ class AccountAdapter(DefaultAccountAdapter):
         else:
             return super().get_email_verification_redirect_url(email_address)
 
+    def save_user(self, request, user, form, commit=True):
+        stashed_email = request.session.get("account_verified_email")
+        submitted_email = form.cleaned_data.get("email")
+        if (
+            stashed_email
+            and submitted_email
+            and stashed_email.lower() != submitted_email.lower()
+        ):
+            request.session["account_verified_email"] = None
+        return super().save_user(request, user, form, commit=commit)
+
     def clean_username(self, username):
         username = super().clean_username(username)
 

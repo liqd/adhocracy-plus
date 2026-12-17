@@ -217,7 +217,9 @@ def handle_invite_received(sender, instance, created, **kwargs):
         return
 
     strategy = ProjectInvitationCreated()
-    NotificationService.create_notifications(instance, strategy)
+    instance._invite_notification_handled = NotificationService.create_notifications(
+        instance, strategy
+    )
 
 
 @receiver(post_save, sender=ModeratorInvite)
@@ -226,7 +228,9 @@ def handle_moderator_invite_received(sender, instance, created, **kwargs):
         return
 
     strategy = ProjectModerationInvitationReceived()
-    NotificationService.create_notifications(instance, strategy)
+    instance._invite_notification_handled = NotificationService.create_notifications(
+        instance, strategy
+    )
 
 
 @receiver(post_save, sender=Project)

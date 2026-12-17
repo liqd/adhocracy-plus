@@ -111,7 +111,7 @@ class NotificationService:
     """Service layer for notification creation and delivery"""
 
     @staticmethod
-    def create_notifications(obj, strategy) -> None:
+    def create_notifications(obj, strategy) -> bool:
         """
         Orchestrate notification creation and delivery
         """
@@ -153,6 +153,8 @@ class NotificationService:
 
         if notifications:
             Notification.objects.bulk_create(notifications)
+
+        return bool(all_recipients)
 
     @staticmethod
     def _get_project(obj):
