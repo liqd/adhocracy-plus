@@ -71,8 +71,10 @@ $moderation-border-color: #ddd;
 }
 
 .userdashboard-mod-feedback__icon {
+    --fa-width: 12px;
     flex-shrink: 0;
     padding-top: 2px;
+    font-size: 12px;
 }
 
 .userdashboard-mod-feedback__body {
@@ -295,6 +297,20 @@ $moderation-border-color: #ddd;
     align-items: center;
     gap: (1.5 * $spacer);
     margin-left: auto;
+}
+
+.userdashboard-mod-actions__icon {
+    --fa-width: 20px;
+    flex-shrink: 0;
+    font-size: 20px;
+}
+
+// Font Awesome Free only ships the solid reply icon.
+.userdashboard-mod-actions__icon--outline {
+    // stylelint-disable-next-line property-no-vendor-prefix
+    -webkit-text-fill-color: transparent;
+    // stylelint-disable-next-line property-no-vendor-prefix
+    -webkit-text-stroke: 1.25px currentcolor;
 }
 
 .userdashboard-mod-actions__btn {

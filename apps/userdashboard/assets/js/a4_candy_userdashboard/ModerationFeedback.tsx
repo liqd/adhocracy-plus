@@ -14,7 +14,7 @@ export const ModerationFeedback = ({ feedback }: ModerationFeedbackProps) => {
   return (
     <div className="userdashboard-mod-feedback">
       <div className="userdashboard-mod-feedback__icon">
-        <i className="fas fa-reply" aria-hidden="true" />
+        <i className="fas fa-reply fa-rotate-180" aria-hidden="true" />
       </div>
       <div className="userdashboard-mod-feedback__body">
         <div className="userdashboard-mod-feedback__header">

@@ -70,8 +70,13 @@ export const ModerationNotificationActionsBar = (props: ModerationNotificationAc
         onClick={() => onToggleForm?.(!!isEditing)}
       >
         {isEditing
-          ? <i className="fas fa-pen" aria-hidden="true" />
-          : <i className="fas fa-reply" aria-hidden="true" />}
+          ? <i className="fas fa-pen userdashboard-mod-actions__icon" aria-hidden="true" />
+          : (
+            <i
+              className="fas fa-reply userdashboard-mod-actions__icon userdashboard-mod-actions__icon--outline"
+              aria-hidden="true"
+            />
+            )}
         <span className="ms-2">
           {isEditing ? translated.editFeedback : translated.giveFeedback}
         </span>
