@@ -19,7 +19,11 @@ class ModuleFieldMixin:
         return queryset
 
 
-class LabelListingField(ModuleFieldMixin, serializers.StringRelatedField):
+class LabelListingField(ModuleFieldMixin, serializers.RelatedField):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("queryset", Label.objects.all())
+        super().__init__(**kwargs)
+
     def to_internal_value(self, label):
         try:
             return self._module_queryset(Label.objects.all()).get(pk=label)

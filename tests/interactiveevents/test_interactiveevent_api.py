@@ -151,6 +151,10 @@ def test_moderator_can_view_and_change_questions(
     question_changed = models.LiveQuestion.objects.first()
     assert question_changed.is_hidden
 
+    response = apiclient.get(url)
+    assert response.status_code == 200
+    assert any(item["id"] == livequestion.id for item in response.data)
+
 
 @pytest.mark.django_db
 def test_anonymous_can_add_like_during_active_phase(

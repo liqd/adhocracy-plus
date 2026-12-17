@@ -44,7 +44,7 @@ class LiveQuestionViewSet(
             .annotate_like_count()
         )
         if not self.request.user.has_perm(
-            "a4_candy_livequestions.moderate_livequestions", self.module
+            "a4_candy_interactive_events.moderate_livequestions", self.module
         ):
             live_questions = live_questions.filter(is_hidden=False)
         return live_questions

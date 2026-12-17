@@ -503,6 +503,7 @@ class ProjectGenerateSummaryView(PermissionRequiredMixin, generic.DetailView):
                     "user_feedback": user_feedback,
                     "show_debug": False,
                 },
+                request=request,
             )
             return HttpResponse(html)
 
@@ -586,14 +587,14 @@ class SummaryFeedbackView(View):
         summary_id = request.POST.get("summary_id")
         feedback = request.POST.get("feedback")
 
-        if (
-            feedback not in ["positive", "negative"]
-            or not summary_id
-            or not summary_id.isdigit()
-        ):
+        if feedback not in ["positive", "negative"]:
+            return HttpResponse("Invalid request", status=400)
+        try:
+            summary_pk = int(summary_id)
+        except (TypeError, ValueError):
             return HttpResponse("Invalid request", status=400)
 
-        summary = get_object_or_404(ProjectSummary, id=summary_id, project=project)
+        summary = get_object_or_404(ProjectSummary, id=summary_pk, project=project)
 
         user = request.user if request.user.is_authenticated else None
 

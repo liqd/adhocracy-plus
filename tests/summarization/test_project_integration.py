@@ -143,7 +143,10 @@ def test_project_generate_summary_returns_html(generate_mock, client, project_fa
     response = client.get(project_generate_summary_url(project))
 
     assert response.status_code == 200
-    assert "Generated overview" in response.content.decode()
+    content = response.content.decode()
+    assert "Generated overview" in content
+    assert 'csrfmiddlewaretoken": ""' not in content
+    assert "csrfmiddlewaretoken" in content
     generate_mock.assert_called_once_with(
         project,
         request=generate_mock.call_args.kwargs["request"],

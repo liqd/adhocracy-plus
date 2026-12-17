@@ -109,8 +109,8 @@ COPY --from=assets /app/adhocracy-plus/static /app/adhocracy-plus/static
 # purging it in a single RUN keeps it out of the resulting layer.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gettext \
-    && python manage.py compilemessages -v0 \
-    && python manage.py collectstatic --noinput \
+    && SECRET_KEY=build-only-secret python manage.py compilemessages -v0 \
+    && SECRET_KEY=build-only-secret python manage.py collectstatic --noinput \
     && apt-get purge -y --auto-remove gettext \
     && rm -rf /var/lib/apt/lists/*
 

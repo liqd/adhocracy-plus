@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
@@ -222,25 +224,25 @@ class ModuleDeleteView(mixins.DashboardBaseMixin, generic.DeleteView):
         return self.get_object().project
 
     def get_success_url(self):
-        referrer = _safe_referrer(self.request)
-        if referrer:
-            try:
-                kwargs = resolve(referrer).kwargs
-            except Resolver404:
-                kwargs = {}
-            if (
-                "module_slug" not in kwargs
-                or not kwargs["module_slug"] == self.get_object().slug
-            ):
-                return referrer
-
-        return reverse(
+        fallback = reverse(
             "a4dashboard:project-edit",
             kwargs={
                 "project_slug": self.get_object().project.slug,
                 "organisation_slug": self.get_object().project.organisation.slug,
             },
         )
+        referrer = _safe_referrer(self.request)
+        if referrer:
+            try:
+                kwargs = resolve(urlsplit(referrer).path).kwargs
+            except Resolver404:
+                return fallback
+            if (
+                "module_slug" not in kwargs
+                or not kwargs["module_slug"] == self.get_object().slug
+            ):
+                return referrer
+        return fallback
 
     def get_failure_url(self):
         referrer = _safe_referrer(self.request)
