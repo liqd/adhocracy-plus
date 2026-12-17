@@ -57,6 +57,7 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
   const isIdea = notification.item_type === 'idea'
   const [showFeedbackForm, setShowFeedbackForm] = useState(false)
   const [showFullText, setShowFullText] = useState(false)
+  const [showFullImage, setShowFullImage] = useState(false)
   const [alert, setAlert] = useState<AlertValue>()
   const imageDialogRef = useRef<HTMLDialogElement>(null)
   const imageButtonRef = useRef<HTMLButtonElement>(null)
@@ -178,7 +179,30 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
       !!notification.moderator_feedback
 
     if (!feedbackChanged && !statusChanged) {
+      if (!payload.markResolved) {
+        setShowFeedbackForm(false)
+        return
+      }
+      const [, resolveError] = await api.fetch({
+        url: notification.api_url,
+        method: 'PATCH',
+        body: { mark_resolved: true }
+      })
+      if (resolveError) {
+        setAlert({
+          type: 'error',
+          message: String(resolveError) || translated.saveFailed,
+          timeInMs: alertTime
+        })
+        return
+      }
+      props.loadData?.()
       setShowFeedbackForm(false)
+      setAlert({
+        type: 'success',
+        message: translated.statusSaved,
+        timeInMs: alertTime
+      })
       return
     }
 
@@ -188,18 +212,14 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
     if (clearFeedback) {
       const [, deleteError] = await api.fetch({
         url: notification.feedback_api_url,
-        method: 'DELETE'
+        method: 'DELETE',
+        body: {
+          mark_resolved: payload.markResolved,
+          ...(statusChanged ? { moderator_status: payload.status } : {})
+        }
       })
       error = deleteError
       alertMessage = translated.feedbackDeleted
-      if (!deleteError && statusChanged) {
-        const [, statusError] = await api.fetch({
-          url: notification.api_url,
-          method: 'PATCH',
-          body: { moderator_status: payload.status }
-        })
-        error = statusError
-      }
     } else if (feedbackChanged) {
       const [, feedbackError] = await api.fetch({
         url: notification.feedback_api_url,
@@ -214,19 +234,16 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
       alertMessage = notification.moderator_feedback
         ? translated.feedbackEdited
         : translated.feedbackAdded
-    } else if (statusChanged) {
+    } else {
       const [, statusError] = await api.fetch({
         url: notification.api_url,
         method: 'PATCH',
-        body: { moderator_status: payload.status }
+        body: {
+          moderator_status: payload.status,
+          mark_resolved: payload.markResolved
+        }
       })
       error = statusError
-      if (!statusError && payload.markResolved && notification.is_unread) {
-        await api.fetch({
-          url: (props.apiUrl || '') + 'mark_read/' + (props.getUrlParams?.() || ''),
-          method: 'GET'
-        })
-      }
     }
 
     if (error) {
@@ -415,26 +432,31 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
       ? <a href={projectUrl}>{projectTitle}</a>
       : null
     if (isIdea) {
+      const itemLink = <a href={itemUrl}>{ideaTitle || translated.goToDiscussion}</a>
       return (
         <>
           <i className="fas fa-lightbulb me-1" aria-hidden="true" />
           {userProfileUrl ? <a href={userProfileUrl}>{userName}</a> : userName}{' '}
           {translated.submittedIdea}{' '}
-          {projectLink || <a href={itemUrl}>{ideaTitle}</a>}
+          {projectLink ? <>{projectLink} · {itemLink}</> : itemLink}
         </>
       )
     }
+    const itemLink = projectLink
+      ? <>{projectLink} · <a href={itemUrl}>{translated.goToDiscussion}</a></>
+      : <a href={itemUrl}>{translated.project}</a>
     return (
       <>
         <i className="far fa-comment me-1" aria-hidden="true" />
         {userProfileUrl ? <a href={userProfileUrl}>{userName}</a> : userName}{' '}
         {translated.commentedOn}{' '}
-        {projectLink || <a href={itemUrl}>{translated.project}</a>}
+        {itemLink}
       </>
     )
   }
 
   function openImagePreview () {
+    setShowFullImage(true)
     imageDialogRef.current?.showModal()
   }
 
@@ -448,7 +470,7 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
 
   const ideaTextId = 'moderation-idea-text-' + notification.pk
   const imagePreviewLabel = ideaTitle
-    ? django.interpolate(django.gettext('Image preview: {}'), [ideaTitle])
+    ? django.interpolate(django.gettext('Image preview: %s'), [ideaTitle])
     : translated.imagePreview
 
   const labelClass = 'userdashboard-mod-item__label userdashboard-mod-item__label--' + notification.item_type
@@ -569,7 +591,7 @@ export const ModerationNotification = (props: ModerationNotificationProps) => {
                   </button>
                 </header>
                 <div className="a4-modal__body">
-                  <img src={itemImage.full} alt={ideaTitle || ''} />
+                  {showFullImage && <img src={itemImage.full} alt={ideaTitle || ''} />}
                 </div>
               </div>
             </dialog>

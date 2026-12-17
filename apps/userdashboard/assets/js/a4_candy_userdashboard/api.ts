@@ -22,11 +22,17 @@ const api = {
     headers = DEFAULT_HEADERS,
     body
   }: ApiFetchParams): Promise<ApiResult<T>> => {
-    const response = await fetch(url, {
-      method,
-      headers: headers as Record<string, string>,
-      body: JSON.stringify(body)
-    })
+    let response: Response
+    try {
+      response = await fetch(url, {
+        method,
+        headers: headers as Record<string, string>,
+        body: JSON.stringify(body)
+      })
+    } catch (error) {
+      const message = error instanceof Error && error.message ? error.message : String(error)
+      return [undefined, message || 'Network error']
+    }
     let data: any
     try {
       data = await response.json()
@@ -38,7 +44,7 @@ const api = {
         Object.entries(data || {})
           .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
           .join(' ')
-      return [undefined, detail || response.statusText]
+      return [undefined, detail || response.statusText || String(response.status)]
     }
     return [data as T, undefined]
   }

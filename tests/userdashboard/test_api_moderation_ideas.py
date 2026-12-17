@@ -352,3 +352,69 @@ def test_idea_feedback_without_mark_resolved_keeps_idea_unread(apiclient, idea):
     assert response.status_code == 201
     idea.refresh_from_db()
     assert idea.is_reviewed is False
+
+
+@pytest.mark.django_db
+def test_status_patch_without_mark_resolved_keeps_idea_unread(apiclient, idea):
+    project = idea.project
+    _login_moderator(apiclient, project)
+    idea.is_reviewed = False
+    idea.save(ignore_modified=True)
+
+    response = apiclient.patch(
+        _idea_url(project, idea),
+        {"moderator_status": "ACCEPTED", "mark_resolved": "false"},
+    )
+
+    assert response.status_code == 200
+    idea.refresh_from_db()
+    assert idea.moderator_status == "ACCEPTED"
+    assert idea.is_reviewed is False
+
+
+@pytest.mark.django_db
+def test_clearing_feedback_updates_status_and_resolves_idea(apiclient, idea):
+    project = idea.project
+    _login_moderator(apiclient, project)
+    url = _feedback_url(project, idea)
+    apiclient.post(
+        _feedback_url(project, idea),
+        {
+            "feedback_text": "<p>Feedback</p>",
+            "moderator_status": "ACCEPTED",
+            "mark_resolved": False,
+        },
+        format="json",
+    )
+    idea.refresh_from_db()
+    assert idea.moderator_status == "ACCEPTED"
+    assert idea.is_reviewed is False
+
+    response = apiclient.delete(
+        url,
+        {"moderator_status": None, "mark_resolved": True},
+        format="json",
+    )
+
+    assert response.status_code == 204
+    idea.refresh_from_db()
+    assert idea.moderator_status is None
+    assert idea.moderator_feedback_text is None
+    assert idea.is_reviewed is True
+    assert ModeratorFeedback.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_resolving_idea_without_other_changes(apiclient, idea):
+    project = idea.project
+    _login_moderator(apiclient, project)
+    idea.is_reviewed = False
+    idea.save(ignore_modified=True)
+
+    response = apiclient.patch(
+        _idea_url(project, idea), {"mark_resolved": True}, format="json"
+    )
+
+    assert response.status_code == 200
+    idea.refresh_from_db()
+    assert idea.is_reviewed is True

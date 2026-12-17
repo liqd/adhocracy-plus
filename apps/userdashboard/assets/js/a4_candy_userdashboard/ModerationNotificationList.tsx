@@ -1,5 +1,6 @@
 import React, { Component } from 'react'
 import django from 'django'
+import { alert as Alert } from 'adhocracy4'
 
 import { ModerationNotification } from './ModerationNotification'
 import { Filter } from './Filter'
@@ -40,8 +41,8 @@ const orderingFilterItems: FilterItem[] = [
   { label: django.gettext('Most reported'), value: '-num_reports' }
 ]
 
-function formatCount (count: number): string {
-  return String(count).padStart(2, '0')
+function formatCount (count: number | null): string {
+  return count === null ? '--' : String(count).padStart(2, '0')
 }
 
 interface ModerationNotificationListProps {
@@ -50,6 +51,12 @@ interface ModerationNotificationListProps {
   organisation: string
   projectUrl: string
   ckeditorConfig?: string
+}
+
+interface AlertValue {
+  type: string
+  message: React.ReactNode
+  timeInMs?: number
 }
 
 interface ModerationNotificationListState {
@@ -64,10 +71,12 @@ interface ModerationNotificationListState {
   hasMore: string | null
   packetFactor: number
   isLoaded: boolean
+  alert?: AlertValue
 }
 
 export default class ModerationNotificationList extends Component<ModerationNotificationListProps, ModerationNotificationListState> {
   isLoading = false
+  requestId = 0
   timer: ReturnType<typeof setInterval> | null = null
 
   constructor (props: ModerationNotificationListProps) {
@@ -137,29 +146,44 @@ export default class ModerationNotificationList extends Component<ModerationNoti
   }
 
   async loadData () {
+    const requestId = ++this.requestId
     this.isLoading = true
     try {
       const data = await fetch(this.props.moderationItemsApiUrl + this.getUrlParams())
+      if (!data.ok) {
+        throw new Error(String(data.status))
+      }
       const jsonData = await data.json()
-      let counts = this.state.counts
-      try {
-        const countsData = await fetch(this.props.moderationItemsApiUrl + 'counts/')
-        if (countsData.ok) {
-          counts = await countsData.json()
-        }
-      } catch (error) {
-        console.warn(error)
+      if (requestId !== this.requestId) {
+        return
       }
       this.setState({
         moderationItems: jsonData.results,
         hasMore: jsonData.next,
-        counts,
         isLoaded: true
       })
+      void this.loadCounts(requestId)
     } catch (error) {
       console.warn(error)
     } finally {
-      this.isLoading = false
+      if (requestId === this.requestId) {
+        this.isLoading = false
+      }
+    }
+  }
+
+  async loadCounts (requestId: number) {
+    try {
+      const countsData = await fetch(this.props.moderationItemsApiUrl + 'counts/')
+      if (!countsData.ok) {
+        return
+      }
+      const counts = await countsData.json()
+      if (requestId === this.requestId) {
+        this.setState({ counts })
+      }
+    } catch (error) {
+      console.warn(error)
     }
   }
 
@@ -190,12 +214,24 @@ export default class ModerationNotificationList extends Component<ModerationNoti
   }
 
   markAllResolved = async () => {
-    const [, error] = await api.fetch({
-      url: this.props.moderationItemsApiUrl + 'mark_all_read/',
-      method: 'POST'
-    })
+    let error: unknown
+    try {
+      const [, fetchError] = await api.fetch({
+        url: this.props.moderationItemsApiUrl + 'mark_all_read/',
+        method: 'POST'
+      })
+      error = fetchError
+    } catch (caughtError) {
+      error = caughtError
+    }
     if (error) {
-      console.warn(error)
+      this.setState({
+        alert: {
+          type: 'error',
+          message: String(error) || django.gettext('Your changes could not be saved. Please try again.'),
+          timeInMs: 6000
+        }
+      })
       return
     }
     this.loadDataWithFilter()
@@ -208,16 +244,19 @@ export default class ModerationNotificationList extends Component<ModerationNoti
     this.timer = null
   }
 
-  getCurrentCounts (): ReviewCounts {
+  getCurrentCounts (): ReviewCounts | null {
     if (!this.state.counts) {
-      return { unread: 0, read: 0, total: 0 }
+      return null
     }
     return this.state.counts[this.state.selectedFilters.contentType as keyof ModerationCounts] ||
       this.state.counts.all
   }
 
-  getDisplayCount (): number {
+  getDisplayCount (): number | null {
     const counts = this.getCurrentCounts()
+    if (!counts) {
+      return null
+    }
     if (this.state.selectedFilters.isRead === 'False') {
       return counts.unread
     }
@@ -252,7 +291,6 @@ export default class ModerationNotificationList extends Component<ModerationNoti
     const markAllResolvedText = django.gettext('Mark all as resolved')
 
     const counts = this.getCurrentCounts()
-    const allUnreadCount = this.state.counts ? this.state.counts.all.unread : 0
 
     return (
       <>
@@ -276,9 +314,11 @@ export default class ModerationNotificationList extends Component<ModerationNoti
           <div className="col-12 col-lg-auto mb-2 mb-lg-0">
             <div className="moderation-filter" role="group" aria-label={readFilterLabel}>
               {readFilterItems.map(filter => {
-                const count = filter.value === 'False'
-                  ? counts.unread
-                  : filter.value === 'True' ? counts.read : counts.total
+                const count = counts === null
+                  ? null
+                  : filter.value === 'False'
+                    ? counts.unread
+                    : filter.value === 'True' ? counts.read : counts.total
                 return (
                   <button
                     key={filter.value}
@@ -326,7 +366,7 @@ export default class ModerationNotificationList extends Component<ModerationNoti
               className="btn moderation-outline-btn"
               type="button"
               onClick={this.markAllResolved}
-              disabled={allUnreadCount === 0}
+              disabled={this.state.counts !== null && this.state.counts.all.unread === 0}
             >
               <i className="fas fa-box-archive" aria-hidden="true" />
               <span className="ms-2">{markAllResolvedText}</span>
@@ -375,6 +415,7 @@ export default class ModerationNotificationList extends Component<ModerationNoti
                 </div>
               </div>)}
         </section>
+        <Alert {...this.state.alert} onClick={() => this.setState({ alert: undefined })} />
       </>
     )
   }

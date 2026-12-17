@@ -181,12 +181,30 @@ test('opens the idea image in a dialog', () => {
 
   const thumbnail = tree.container.querySelector('.userdashboard-mod-item__image')!
   expect(thumbnail.getAttribute('src')).toBe('/media/idea-thumb.jpg')
-  fireEvent.click(tree.container.querySelector('.userdashboard-mod-item__image-btn')!)
+  expect(tree.container.querySelector('dialog img')).toBeNull()
+  const imageButton = tree.container.querySelector('.userdashboard-mod-item__image-btn')!
+  expect(imageButton.getAttribute('aria-label')).toBe('Image preview: My idea title')
+  fireEvent.click(imageButton)
   expect(showModal).toHaveBeenCalled()
+  expect(tree.container.querySelector('dialog img')?.getAttribute('src')).toBe('/media/idea-full.jpg')
 
   if (typeof HTMLDialogElement !== 'undefined') {
     HTMLDialogElement.prototype.showModal = originalShowModal!
   }
+})
+
+test('keeps a direct link to the item when a project link is available', () => {
+  const tree = render(
+    <ModerationNotification
+      notification={mockedIdea}
+      getUrlParams={() => ''}
+      projectTitle="Test Project"
+      projectUrl="/project/test/"
+    />
+  )
+
+  expect(tree.container.querySelector('a[href="/project/test/"]')).toBeTruthy()
+  expect(tree.container.querySelector('a[href="/liqd-orga/ideas/2022-00005/"]')).toBeTruthy()
 })
 
 test('Render <ModerationNotification>', () => {

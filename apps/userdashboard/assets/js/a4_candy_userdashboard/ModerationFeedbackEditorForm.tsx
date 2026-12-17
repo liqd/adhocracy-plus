@@ -35,8 +35,10 @@ export const ModerationFeedbackEditorForm = (props: ModerationFeedbackEditorForm
   const [status, setStatus] = useState(item.moderator_status || '')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [markResolved, setMarkResolved] = useState(false)
-  const formId = 'moderation-feedback-' + item.pk
+  const [editorFailed, setEditorFailed] = useState(false)
+  const formId = 'moderation-feedback-' + item.item_type + '-' + item.pk
   const supportsRichText = typeof window !== 'undefined' && !!window.ClassicEditor
+  const useRichText = supportsRichText && !editorFailed
   const feedbackFieldId = formId + '-feedback'
 
   const translated = {
@@ -100,6 +102,9 @@ export const ModerationFeedbackEditorForm = (props: ModerationFeedbackEditorForm
       } catch (error) {
         console.warn(error)
         editorElement.remove()
+        if (!isCancelled) {
+          setEditorFailed(true)
+        }
       }
     }
     setupEditor()
@@ -158,7 +163,7 @@ export const ModerationFeedbackEditorForm = (props: ModerationFeedbackEditorForm
         <label htmlFor={feedbackFieldId} className="visually-hidden">
           {translated.feedback}
         </label>
-        {supportsRichText
+        {useRichText
           ? <div ref={editorContainerRef} />
           : (
             <textarea

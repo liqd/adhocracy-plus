@@ -244,6 +244,9 @@ class ModerationIdeaSerializer(ModerationItemMixin, serializers.ModelSerializer)
     moderator_status = serializers.ChoiceField(
         choices=Idea.moderator_status_choices, allow_null=True, required=False
     )
+    mark_resolved = serializers.BooleanField(
+        write_only=True, required=False, default=True
+    )
     moderator_status_choices = serializers.SerializerMethodField()
     moderator_status_display = serializers.SerializerMethodField()
     moderator_feedback_text = serializers.SerializerMethodField()
@@ -273,6 +276,7 @@ class ModerationIdeaSerializer(ModerationItemMixin, serializers.ModelSerializer)
             "num_reports",
             "moderator_feedback",
             "moderator_status",
+            "mark_resolved",
             "moderator_status_choices",
             "moderator_status_display",
             "moderator_feedback_text",
@@ -377,9 +381,10 @@ class ModerationIdeaSerializer(ModerationItemMixin, serializers.ModelSerializer)
         )
 
     def update(self, instance, validated_data):
+        mark_resolved = validated_data.pop("mark_resolved", True)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        if instance.moderator_status:
+        if mark_resolved:
             instance.is_reviewed = True
         instance.save(ignore_modified=True)
         return instance

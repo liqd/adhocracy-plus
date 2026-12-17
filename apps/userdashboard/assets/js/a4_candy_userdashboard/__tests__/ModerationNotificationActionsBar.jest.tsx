@@ -41,7 +41,7 @@ test('shows the pencil and edit label when feedback exists', () => {
   ).toMatch(/Edit feedback/i)
 })
 
-test('shows hide from discussion for a highlighted comment', () => {
+test('shows unhighlight and hide actions for a highlighted comment', () => {
   const tree = render(
     <ModerationNotificationActionsBar
       isBlocked={false}
@@ -54,8 +54,8 @@ test('shows hide from discussion for a highlighted comment', () => {
     tree.container.querySelector('#moderation-notification-comment-7-block')?.textContent
   ).toMatch(/Hide from discussion/i)
   expect(
-    tree.container.querySelector('#moderation-notification-comment-7-highlight')
-  ).toBeNull()
+    tree.container.querySelector('#moderation-notification-comment-7-highlight')?.textContent
+  ).toMatch(/Unhighlight comment/i)
 })
 
 test('shows only reopen report for a hidden comment', () => {

@@ -11,6 +11,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import mixins
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.fields import BooleanField as SerializerBooleanField
 from rest_framework.fields import ChoiceField
 from rest_framework.fields import empty
 from rest_framework.pagination import PageNumberPagination
@@ -122,8 +123,15 @@ class ModerationItemPermission(ViewSetRulesPermission):
 
 
 def _review_counts(*querysets):
-    total = sum(queryset.count() for queryset in querysets)
-    unread = sum(queryset.filter(is_reviewed=False).count() for queryset in querysets)
+    total = 0
+    unread = 0
+    for queryset in querysets:
+        counts = queryset.aggregate(
+            total=Count("pk", distinct=True),
+            unread=Count("pk", distinct=True, filter=Q(is_reviewed=False)),
+        )
+        total += counts["total"]
+        unread += counts["unread"]
     return {"unread": unread, "read": total - unread, "total": total}
 
 
@@ -334,30 +342,41 @@ class ModerationIdeaViewSet(
     )
     def feedback(self, request, **kwargs):
         idea = self.get_object()
-        feedback = idea.moderator_feedback_text
 
         if request.method == "GET":
+            feedback = idea.moderator_feedback_text
             if feedback is None:
                 return Response(None)
             return Response(serializers.ModeratorFeedbackSerializer(feedback).data)
 
-        moderator_status = self._get_moderator_status(request, idea)
-        mark_resolved = request.data.get("mark_resolved", True)
+        mark_resolved = self._get_mark_resolved(request)
+        with transaction.atomic():
+            idea = self.get_queryset().select_for_update().get(pk=idea.pk)
+            feedback = idea.moderator_feedback_text
+            moderator_status = self._get_moderator_status(request, idea)
 
-        if request.method == "POST":
-            return self._save_feedback(
-                request, idea, feedback, moderator_status, mark_resolved
+            if request.method == "POST":
+                return self._save_feedback(
+                    request, idea, feedback, moderator_status, mark_resolved
+                )
+
+            if feedback is None:
+                return Response(status=404)
+
+            if request.method in ("PUT", "PATCH"):
+                return self._update_feedback(
+                    request, idea, feedback, moderator_status, mark_resolved
+                )
+
+            return self._delete_feedback(
+                idea, feedback, moderator_status, mark_resolved
             )
 
-        if feedback is None:
-            return Response(status=404)
-
-        if request.method in ("PUT", "PATCH"):
-            return self._update_feedback(
-                request, idea, feedback, moderator_status, mark_resolved
-            )
-
-        return self._delete_feedback(idea, feedback)
+    @staticmethod
+    def _get_mark_resolved(request):
+        return SerializerBooleanField(required=False, default=True).run_validation(
+            request.data.get("mark_resolved", empty)
+        )
 
     @staticmethod
     def _get_moderator_status(request, idea):
@@ -409,11 +428,14 @@ class ModerationIdeaViewSet(
         return Response(serializer.data)
 
     @staticmethod
-    def _delete_feedback(idea, feedback):
-        with transaction.atomic():
-            idea.moderator_feedback_text = None
-            idea.save(ignore_modified=True)
-            feedback.delete()
+    def _delete_feedback(idea, feedback, moderator_status, mark_resolved):
+        idea.moderator_feedback_text = None
+        if moderator_status is not empty:
+            idea.moderator_status = moderator_status
+        if mark_resolved:
+            idea.is_reviewed = True
+        idea.save(ignore_modified=True)
+        feedback.delete()
         return Response(status=204)
 
     @property

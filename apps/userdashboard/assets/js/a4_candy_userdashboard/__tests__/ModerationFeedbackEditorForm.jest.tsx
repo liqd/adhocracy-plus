@@ -81,7 +81,7 @@ test('creates the rich text editor and labels the editable field', async () => {
   )
   expect(editableElement.setAttribute).toHaveBeenCalledWith(
     'id',
-    'moderation-feedback-7-feedback'
+    'moderation-feedback-idea-7-feedback'
   )
   expect(editableElement.setAttribute).toHaveBeenCalledWith(
     'aria-label',
@@ -166,6 +166,25 @@ test('falls back to a textarea without the CKEditor bundle', async () => {
   await waitFor(() => {
     expect(onSubmit).toHaveBeenCalledWith({
       feedback: '<p>plain feedback</p>',
+      status: 'CONSIDERATION',
+      markResolved: false
+    })
+  })
+})
+
+test('shows a textarea when CKEditor fails to initialize', async () => {
+  createEditor.mockRejectedValueOnce(new Error('editor failed'))
+  const { onSubmit } = renderForm()
+
+  const textarea = await screen.findByLabelText('Feedback')
+  fireEvent.change(textarea, {
+    target: { value: '<p>retry feedback</p>' }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' }))
+
+  await waitFor(() => {
+    expect(onSubmit).toHaveBeenCalledWith({
+      feedback: '<p>retry feedback</p>',
       status: 'CONSIDERATION',
       markResolved: false
     })

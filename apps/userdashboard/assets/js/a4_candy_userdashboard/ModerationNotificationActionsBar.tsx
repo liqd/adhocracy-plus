@@ -22,6 +22,7 @@ export const ModerationNotificationActionsBar = (props: ModerationNotificationAc
     editFeedback: django.gettext('Edit feedback'),
     markResolved: django.gettext('Mark as resolved'),
     highlight: django.gettext('Highlight comment'),
+    unhighlight: django.gettext('Unhighlight comment'),
     hide: django.gettext('Hide from discussion'),
     reopen: django.gettext('Reopen report')
   }
@@ -92,19 +93,8 @@ export const ModerationNotificationActionsBar = (props: ModerationNotificationAc
             <i className="fas fa-box-archive" aria-hidden="true" />
             <span className="ms-2">{translated.markResolved}</span>
           </button>}
-        {showModerationActions && (isHighlighted
-          ? (
-            <button
-              id={idPrefix + '-block'}
-              className="btn btn--none userdashboard-mod-actions__btn userdashboard-mod-actions__btn--danger"
-              type="button"
-              onClick={onToggleBlock}
-            >
-              <i className="fas fa-eye-slash" aria-hidden="true" />
-              <span className="ms-2">{translated.hide}</span>
-            </button>
-            )
-          : (
+        {showModerationActions &&
+          <>
             <button
               id={idPrefix + '-highlight'}
               className="btn btn--none userdashboard-mod-actions__btn userdashboard-mod-actions__btn--primary"
@@ -112,9 +102,21 @@ export const ModerationNotificationActionsBar = (props: ModerationNotificationAc
               onClick={onToggleHighlight}
             >
               <i className="fas fa-highlighter" aria-hidden="true" />
-              <span className="ms-2">{translated.highlight}</span>
+              <span className="ms-2">
+                {isHighlighted ? translated.unhighlight : translated.highlight}
+              </span>
             </button>
-            ))}
+            {isHighlighted &&
+              <button
+                id={idPrefix + '-block'}
+                className="btn btn--none userdashboard-mod-actions__btn userdashboard-mod-actions__btn--danger"
+                type="button"
+                onClick={onToggleBlock}
+              >
+                <i className="fas fa-eye-slash" aria-hidden="true" />
+                <span className="ms-2">{translated.hide}</span>
+              </button>}
+          </>}
       </div>
     </div>
   )
