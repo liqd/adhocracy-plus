@@ -41,7 +41,7 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.13.13'
           enable-cache: true
@@ -133,7 +133,7 @@ jobs:
         run: |
           apt-get update && apt-get install -y gdal-bin libsqlite3-mod-spatialite libmagic1
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.13.13'
           enable-cache: true
