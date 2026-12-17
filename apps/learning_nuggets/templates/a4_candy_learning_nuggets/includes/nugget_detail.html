@@ -14,7 +14,7 @@
     </a>
 </nav>
 <header class="learning-nugget-header">
-    <h2 class="learning-content__title learning-content__title--lg">{{ nugget.title }}</h2>
+    <h2 class="learning-content__title learning-content__title--lg" lang="{{ nugget.locale.language_code }}">{{ nugget.title }}</h2>
     {% if nugget.read_length %}
         <p class="learning-nugget__read-time">
             {% blocktranslate with minutes=nugget.read_length %}{{ minutes }} min read{% endblocktranslate %}
@@ -22,7 +22,7 @@
     {% endif %}
 </header>
 {% for block in nugget.content %}
-    {% include_block block with nugget_title=nugget.title %}
+    {% include_block block with nugget_title=nugget.title nugget_language=nugget.locale.language_code %}
 {% empty %}
     <p>{% translate 'No content available.' %}</p>
 {% endfor %}

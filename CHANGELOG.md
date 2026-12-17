@@ -12,6 +12,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Learning Nuggets: ported the Learning Center with category nuggets, help sidebar and video block
 - Learning Nuggets: live search in the help sidebar
 - Learning Nuggets: editors can link a nugget to Wagtail pages and to platform pages (organisation, project, project dashboard, project settings, moderation dashboard and each of the ten module types). Linked nuggets are suggested at the top of the help sidebar on those pages (ST-3303)
+- Learning Nuggets: English versions can be created for Learning Center pages and permission level/learning category snippets in Wagtail; untranslated content falls back to German
 - Newsletter: preview the fully rendered email in a modal before sending, with
   desktop and mobile views, recipient count and a confirmation step. Includes a
   "Send test email to me" action using a ``[TEST]`` subject prefix. The preview

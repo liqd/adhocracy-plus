@@ -100,7 +100,35 @@ nugget's **Icon** field. The reading time is entered in minutes in the
 > organisation FK on the category). Implementation should filter/404 at object
 > level in the views.
 
-### 5. Link Nuggets to Pages
+### 5. English Translations
+
+Wagtail i18n is enabled with **German as the primary content language** and
+English as the second language. Existing content is assigned to the German
+locale by a data migration; new categories and permission levels default to
+German in the Wagtail admin.
+
+- Editors translate an existing German page or snippet with the **Translate**
+action. Pages are created as drafts and need to be published before they are
+served; snippets copy all fields immediately. Translating a nested page requires
+translating its parent page first (the translation form links to it). For a
+help-area-only rollout, keep the translated ancestor homepage as a draft: a
+published English homepage switches Wagtail's routing for the whole English
+page tree, so untranslated CMS pages would need translations too.
+- Translation copies keep the same fields and panels, including
+suggestion links. Suggested pages are matched across a page's translation
+family, so a suggestion linked to the German page also works on its English
+translation.
+- If an English translation is missing or unpublished, the German original is
+shown instead. Search and suggestions only operate on the resolved language
+version, so German and English versions never appear twice.
+- The help area uses the active UI language rather than language-prefixed URLs.
+The content language is marked with `lang` attributes so screen readers
+pronounce German fallback content correctly while the UI is in English.
+- Existing editor groups that can edit pages or Learning Center snippets are
+granted the `Can submit translations` permission by migration. Check this in
+Wagtail admin under Settings → Groups after deploying to an existing instance.
+
+### 6. Link Nuggets to Pages
 
 On the nugget page, open the **Suggested for pages** panel:
 

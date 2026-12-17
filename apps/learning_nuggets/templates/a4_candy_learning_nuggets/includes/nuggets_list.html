@@ -16,10 +16,10 @@
 </nav>
 
 <article class="learning-content">
-    <h2 class="learning-content__title learning-content__title--lg u-spacer-bottom">
+    <h2 class="learning-content__title learning-content__title--lg u-spacer-bottom" lang="{{ category.locale.language_code }}">
         {{ category.display_name }}
     </h2>
-    
+
     {% if nuggets %}
         <ul class="learning-nuggets-grid u-list-reset">
             {% for nugget in nuggets %}
@@ -33,17 +33,18 @@
                        hx-push-url="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}"
                        hx-sync="#learning-sidebar:replace"
                        {% endif %}>
-                        
+
                         {% get_first_nugget_image nugget "fill-420x280" as thumb %}
                         {% if thumb %}
-                            <img src="{{ thumb.url }}" 
-                                alt="{{ nugget.title }}" 
+                            <img src="{{ thumb.url }}"
+                                alt="{{ nugget.title }}"
+                                lang="{{ nugget.locale.language_code }}"
                                 class="nugget-thumbnail">
                         {% else %}
                             <div class="nugget-thumbnail"></div>
                         {% endif %}
-                        
-                        <p class="learning-nugget-item__name">{{ nugget.title }}</p>
+
+                        <p class="learning-nugget-item__name" lang="{{ nugget.locale.language_code }}">{{ nugget.title }}</p>
                         {% if nugget.read_length %}
                             <p class="learning-nugget-item__read-time">
                                 {% blocktranslate with minutes=nugget.read_length %}{{ minutes }} min read{% endblocktranslate %}
