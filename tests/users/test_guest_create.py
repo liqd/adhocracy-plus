@@ -44,6 +44,42 @@ def test_guest_create_uses_chosen_username(client):
 
 @override_settings(CAPTCHA=False)
 @pytest.mark.django_db
+def test_guest_create_keeps_safe_next_url(client):
+    response = client.post(
+        reverse("guest_create"),
+        {
+            "username": "Curious Citizen",
+            "terms_of_use": "on",
+            "next": "/projects/example/",
+        },
+    )
+
+    assert response.status_code == 302
+    assert response.url == "/projects/example/"
+
+
+@override_settings(CAPTCHA=False)
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "next_url",
+    ["https://evil.example/", "//evil.example/", "javascript:alert(1)"],
+)
+def test_guest_create_ignores_unsafe_next_url(client, next_url):
+    response = client.post(
+        reverse("guest_create"),
+        {
+            "username": "Curious Citizen",
+            "terms_of_use": "on",
+            "next": next_url,
+        },
+    )
+
+    assert response.status_code == 302
+    assert response.url == "/"
+
+
+@override_settings(CAPTCHA=False)
+@pytest.mark.django_db
 def test_guest_create_rejects_taken_username(client, user):
     response = client.post(
         reverse("guest_create"),

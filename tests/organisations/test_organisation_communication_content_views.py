@@ -90,6 +90,28 @@ def test_content_create_view(
 
 
 @pytest.mark.django_db
+def test_content_create_view_rejects_project_from_other_organisation(
+    client, organisation, project_factory
+):
+    initiator = organisation.initiators.first()
+    other_project = project_factory()
+    format = SOCIAL_MEDIA_CHOICES[0][0]
+    url = reverse(
+        "a4dashboard:communication-content-create",
+        kwargs={
+            "organisation_slug": organisation.slug,
+            "project_slug": other_project.slug,
+            "format": format,
+        },
+    )
+    client.login(username=initiator, password="password")
+
+    response = client.get(url)
+
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
 def test_valid_data_sharepic_created(
     client, organisation, project_factory, image_factory
 ):

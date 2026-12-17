@@ -11,6 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Exists
 from django.db.models import OuterRef
 from django.db.models import Sum
+from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -478,8 +479,15 @@ class DashboardCommunicationContentCreateView(
 
     @property
     def project(self):
-        return get_object_or_404(Project, slug=self.kwargs["project_slug"])
+        return get_object_or_404(
+            Project,
+            slug=self.kwargs["project_slug"],
+            organisation=self.organisation,
+        )
 
     @property
     def format(self):
-        return self.kwargs["format"]
+        value = self.kwargs["format"]
+        if value not in SOCIAL_MEDIA_SIZES:
+            raise Http404
+        return value

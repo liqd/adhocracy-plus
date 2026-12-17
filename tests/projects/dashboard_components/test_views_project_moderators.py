@@ -78,6 +78,31 @@ def test_initiator_can_delete_invitation(client, phase_factory):
 
 
 @pytest.mark.django_db
+def test_initiator_cannot_delete_other_project_invitation(
+    client, phase_factory, project_factory
+):
+    phase, module, project, idea = setup_phase(
+        phase_factory, None, CollectFeedbackPhase
+    )
+    other_project = project_factory()
+    initiator = project.organisation.initiators.first()
+    invite = ModeratorInvite.objects.create(
+        creator=initiator,
+        project=other_project,
+        email="other@foo.bar",
+        site="example.com",
+    )
+    url = component.get_base_url(project)
+    client.login(username=initiator.email, password="password")
+
+    data = {"submit_action": "remove_invite", "invite_pk": invite.pk}
+    response = client.post(url, data)
+
+    assert redirect_target(response) == "dashboard-{}-edit".format(component.identifier)
+    assert ModeratorInvite.objects.filter(pk=invite.pk).exists()
+
+
+@pytest.mark.django_db
 def test_initiator_can_delete_moderator(client, phase_factory, user):
     phase, module, project, idea = setup_phase(
         phase_factory, None, CollectFeedbackPhase

@@ -1,6 +1,7 @@
 import json
 
 from django.contrib.sessions.models import Session
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import mixins
@@ -43,15 +44,18 @@ class LiveQuestionViewSet(
             .annotate_like_count()
         )
         if not self.request.user.has_perm(
-            "a4_candy_livequestions.moderate_livequestions", self.module
+            "a4_candy_interactive_events.moderate_livequestions", self.module
         ):
             live_questions = live_questions.filter(is_hidden=False)
         return live_questions
 
     def dispatch(self, request, *args, **kwargs):
         if request.method == "POST":
-            body = json.loads(request.body.decode("utf-8"))
-            kwargs["category"] = body["category"]
+            try:
+                body = json.loads(request.body.decode("utf-8"))
+                kwargs["category"] = body.get("category")
+            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+                return JsonResponse({"detail": "Invalid JSON body."}, status=400)
         return super().dispatch(request, *args, **kwargs)
 
 

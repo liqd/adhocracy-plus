@@ -18,7 +18,14 @@ def test_anonymous_can_create_livequestion_during_active_phase(
     module = phase.module
     category = category_factory(module=module)
     url = reverse("interactiveevents-list", kwargs={"module_pk": module.pk})
-    data = {"text": "I have a question", "category": category.pk}
+    data = {
+        "text": "I have a question",
+        "category": category.pk,
+        "is_live": True,
+        "is_hidden": True,
+        "is_answered": True,
+        "is_on_shortlist": True,
+    }
     with freeze_phase(phase):
         response = apiclient.post(url, data, format="json")
         assert response.status_code == 201
@@ -26,6 +33,27 @@ def test_anonymous_can_create_livequestion_during_active_phase(
     live_question = models.LiveQuestion.objects.first()
     assert live_question.text == "I have a question"
     assert live_question.category == category
+    assert live_question.is_live is False
+    assert live_question.is_hidden is False
+    assert live_question.is_answered is False
+    assert live_question.is_on_shortlist is False
+
+
+@pytest.mark.django_db
+def test_livequestion_rejects_category_from_other_module(
+    apiclient, category_factory, phase_factory
+):
+    phase = phase_factory(phase_content=phases.IssuePhase())
+    other_phase = phase_factory(phase_content=phases.IssuePhase())
+    other_category = category_factory(module=other_phase.module)
+    url = reverse("interactiveevents-list", kwargs={"module_pk": phase.module.pk})
+    data = {"text": "I have a question", "category": other_category.pk}
+
+    with freeze_phase(phase):
+        response = apiclient.post(url, data, format="json")
+
+    assert response.status_code == 400
+    assert models.LiveQuestion.objects.count() == 0
 
 
 @pytest.mark.django_db
@@ -122,6 +150,10 @@ def test_moderator_can_view_and_change_questions(
     assert len(models.LiveQuestion.objects.all()) == 1
     question_changed = models.LiveQuestion.objects.first()
     assert question_changed.is_hidden
+
+    response = apiclient.get(url)
+    assert response.status_code == 200
+    assert any(item["id"] == livequestion.id for item in response.data)
 
 
 @pytest.mark.django_db

@@ -28,6 +28,34 @@ def test_mark_notification_as_read_view(client, user_factory, notification_facto
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "unsafe_url",
+    [
+        "javascript:alert(1)",
+        "https://evil.example/",
+        "//evil.example/",
+    ],
+)
+def test_mark_notification_as_read_rejects_unsafe_redirect(
+    client, user_factory, notification_factory, unsafe_url
+):
+    user = user_factory()
+    client.force_login(user)
+    notification = notification_factory(recipient=user, read=False)
+    url = (
+        reverse("mark_notification_as_read", kwargs={"pk": notification.id})
+        + f"?redirect_to={unsafe_url}"
+    )
+
+    response = client.get(url)
+
+    notification.refresh_from_db()
+    assert notification.read is True
+    assert response.status_code == 302
+    assert response.url == "/"
+
+
+@pytest.mark.django_db
 def test_trigger_tasks_requires_staff(client, user, mocker):
     client.force_login(user)
     started = mocker.patch(

@@ -117,7 +117,9 @@ def test_initiator_can_add_idea(
 
     response = apiclient.post(url, data, format="json")
     assert response.status_code == status.HTTP_201_CREATED
-    assert Idea.objects.get(name=data["name"]).description == data["description"]
+    idea = Idea.objects.get(name=data["name"])
+    assert idea.description == data["description"]
+    assert list(idea.labels.all()) == [label]
 
 
 @pytest.mark.django_db
@@ -175,6 +177,58 @@ def test_user_cannot_add_idea_after_phase(
 
         response = apiclient.post(url, data, format="json")
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_idea_rejects_category_from_other_module(
+    apiclient, user, phase_factory, idea_factory, category_factory
+):
+    phase, module, project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    other_phase, other_module, other_project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    other_category = category_factory(module=other_module)
+    url = reverse("ideas-list", kwargs={"module_pk": module.pk})
+    data = {
+        "name": "cross module idea",
+        "description": "this is the description",
+        "category": other_category.pk,
+    }
+    apiclient.force_authenticate(user=user)
+    with freeze_phase(phase):
+        response = apiclient.post(url, data, format="json")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not Idea.objects.filter(name="cross module idea").exists()
+
+
+@pytest.mark.django_db
+def test_idea_rejects_label_from_other_module(
+    apiclient, user, phase_factory, idea_factory, category_factory, label_factory
+):
+    phase, module, project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    other_phase, other_module, other_project, _ = setup_phase(
+        phase_factory, idea_factory, phases.CollectPhase
+    )
+    category = category_factory(module=module)
+    other_label = label_factory(module=other_module)
+    url = reverse("ideas-list", kwargs={"module_pk": module.pk})
+    data = {
+        "name": "cross module label idea",
+        "description": "this is the description",
+        "category": category.pk,
+        "labels": [other_label.pk],
+    }
+    apiclient.force_authenticate(user=user)
+    with freeze_phase(phase):
+        response = apiclient.post(url, data, format="json")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not Idea.objects.filter(name="cross module label idea").exists()
 
 
 @pytest.mark.django_db

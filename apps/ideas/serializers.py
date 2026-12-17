@@ -10,20 +10,38 @@ from adhocracy4.ratings.models import Rating
 from .models import Idea
 
 
-class LabelListingField(serializers.StringRelatedField):
+class ModuleFieldMixin:
+    def _module_queryset(self, queryset):
+        view = self.context.get("view")
+        module = getattr(view, "module", None)
+        if module is not None:
+            queryset = queryset.filter(module=module)
+        return queryset
+
+
+class LabelListingField(ModuleFieldMixin, serializers.RelatedField):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("queryset", Label.objects.all())
+        super().__init__(**kwargs)
+
     def to_internal_value(self, label):
-        return Label.objects.get(pk=label)
+        try:
+            return self._module_queryset(Label.objects.all()).get(pk=label)
+        except (Label.DoesNotExist, TypeError, ValueError):
+            raise serializers.ValidationError("Invalid label.")
 
     def to_representation(self, label):
         return {"id": label.pk, "name": label.name}
 
 
-class CategoryField(serializers.Field):
+class CategoryField(ModuleFieldMixin, serializers.Field):
     def to_internal_value(self, category):
-        if category:
-            return Category.objects.get(pk=category)
-        else:
+        if not category:
             return None
+        try:
+            return self._module_queryset(Category.objects.all()).get(pk=category)
+        except (Category.DoesNotExist, TypeError, ValueError):
+            raise serializers.ValidationError("Invalid category.")
 
     def to_representation(self, category):
         return {"id": category.pk, "name": category.name}

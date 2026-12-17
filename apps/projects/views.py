@@ -5,6 +5,7 @@ from allauth.account.adapter import get_adapter
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.sites.shortcuts import get_current_site
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
@@ -14,14 +15,12 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.urls import reverse_lazy
 from django.utils import timezone
-from django.utils.decorators import method_decorator
 from django.utils.formats import date_format
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from django.views import View
 from django.views import generic
-from django.views.decorators.csrf import csrf_exempt
 from rules.contrib.views import LoginRequiredMixin
 from rules.contrib.views import PermissionRequiredMixin
 from sentry_sdk import capture_exception
@@ -71,7 +70,17 @@ class ParticipantInviteDetailView(generic.DetailView):
             return super().dispatch(request, *args, **kwargs)
 
 
-class ParticipantInviteUpdateView(LoginRequiredMixin, generic.UpdateView):
+class InviteEmailMismatchMixin:
+    def get_object(self, queryset=None):
+        invite = super().get_object(queryset=queryset)
+        if invite.email.lower() != self.request.user.email.lower():
+            raise PermissionDenied
+        return invite
+
+
+class ParticipantInviteUpdateView(
+    LoginRequiredMixin, InviteEmailMismatchMixin, generic.UpdateView
+):
     model = models.ParticipantInvite
     form_class = forms.ParticipantInviteForm
     slug_field = "token"
@@ -102,7 +111,9 @@ class ModeratorInviteDetailView(generic.DetailView):
             return super().dispatch(request, *args, **kwargs)
 
 
-class ModeratorInviteUpdateView(LoginRequiredMixin, generic.UpdateView):
+class ModeratorInviteUpdateView(
+    LoginRequiredMixin, InviteEmailMismatchMixin, generic.UpdateView
+):
     model = models.ModeratorInvite
     form_class = forms.ModeratorInviteForm
     slug_field = "token"
@@ -144,8 +155,10 @@ class AbstractProjectUserInviteListView(
                 messages.success(request, self.success_message_removal)
             elif request.POST["submit_action"] == "remove_invite":
                 pk = int(request.POST["invite_pk"])
-                if self.invite_model.objects.filter(pk=pk).exists():
-                    invite = self.invite_model.objects.get(pk=pk)
+                invite = self.invite_model.objects.filter(
+                    pk=pk, project=self.project
+                ).first()
+                if invite:
                     invite.delete()
                     messages.success(request, _("Invitation succesfully removed."))
                 else:
@@ -490,6 +503,7 @@ class ProjectGenerateSummaryView(PermissionRequiredMixin, generic.DetailView):
                     "user_feedback": user_feedback,
                     "show_debug": False,
                 },
+                request=request,
             )
             return HttpResponse(html)
 
@@ -555,10 +569,15 @@ class ProjectSummaryStaffGenerateView(StaffRequiredMixin, View):
         return redirect(detail_url)
 
 
-@method_decorator(csrf_exempt, name="dispatch")
 class SummaryFeedbackView(View):
+    http_method_names = ["post"]
+
     def post(self, request, organisation_slug, slug):
-        project = get_object_or_404(models.Project, slug=slug)
+        project = get_object_or_404(
+            models.Project,
+            slug=slug,
+            organisation__slug=organisation_slug,
+        )
         if not is_ai_summarisation_enabled(project):
             return HttpResponse(
                 _("AI summarisation is not enabled for this organisation."),
@@ -568,10 +587,14 @@ class SummaryFeedbackView(View):
         summary_id = request.POST.get("summary_id")
         feedback = request.POST.get("feedback")
 
-        if feedback not in ["positive", "negative"] or not summary_id:
+        if feedback not in ["positive", "negative"]:
+            return HttpResponse("Invalid request", status=400)
+        try:
+            summary_pk = int(summary_id)
+        except (TypeError, ValueError):
             return HttpResponse("Invalid request", status=400)
 
-        summary = get_object_or_404(ProjectSummary, id=summary_id, project=project)
+        summary = get_object_or_404(ProjectSummary, id=summary_pk, project=project)
 
         user = request.user if request.user.is_authenticated else None
 

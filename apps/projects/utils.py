@@ -135,7 +135,9 @@ def build_summary_render_context(
     }
 
 
-def render_summary_fragment(project, response, summary_obj=None, user_feedback=None):
+def render_summary_fragment(
+    project, response, summary_obj=None, user_feedback=None, request=None
+):
     """Render the summary accordion HTML."""
     context = build_summary_render_context(
         project=project,
@@ -143,7 +145,9 @@ def render_summary_fragment(project, response, summary_obj=None, user_feedback=N
         summary_obj=summary_obj,
         user_feedback=user_feedback,
     )
-    return render_to_string("a4_candy_projects/_summary_fragment.html", context)
+    return render_to_string(
+        "a4_candy_projects/_summary_fragment.html", context, request=request
+    )
 
 
 def get_summary_prompt() -> str:
