@@ -130,7 +130,7 @@ def test_moderator_adds_and_deletes_feedback(
     _open_moderation_detail(page, e2e_login, moderation_data)
 
     notification = _notification(page, comment)
-    notification.locator("[id*='-reply-']").click()
+    notification.locator(f"#moderation-notification-comment-{comment.pk}-reply").click()
 
     feedback_form = page.locator("form.general-form")
     expect(feedback_form).to_be_visible()
@@ -146,7 +146,7 @@ def test_moderator_adds_and_deletes_feedback(
 
     assert db_commit(_verify) is True
 
-    notification.locator("[id*='-reply-']").click()
+    notification.locator(f"#moderation-notification-comment-{comment.pk}-reply").click()
     page.get_by_role("button", name="Delete feedback").click()
 
     expect(feedback).not_to_be_attached(timeout=15000)
