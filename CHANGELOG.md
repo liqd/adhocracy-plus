@@ -12,11 +12,13 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 - Notifications: delete individual notifications and delete all notifications per filter (both with a short Undo), including a confirmation dialog and updated counters; improved notification icons, read/unread styling and mobile filters
 - Learning Nuggets: ported the Learning Center with category nuggets, help sidebar and video block
 - Learning Nuggets: live search in the help sidebar
+- Learning Nuggets: editors can link a nugget to Wagtail pages and to platform pages (organisation, project, project dashboard, project settings, moderation dashboard and each of the ten module types). Linked nuggets are suggested at the top of the help sidebar on those pages (ST-3303)
 - Newsletter: preview the fully rendered email in a modal before sending, with
   desktop and mobile views, recipient count and a confirmation step. Includes a
   "Send test email to me" action using a ``[TEST]`` subject prefix. The preview
   uses the same email template as the actual send and includes the current,
   unsaved form values.
+- Moderation dashboard: ideas show their formatted text, images and inline official feedback
 
 ### Changed
 
@@ -27,12 +29,19 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
   @react-leaflet/core to 3 `[breaking change]`
 - documents: replace the unmaintained react-flip-move with
   @formkit/auto-animate.
+- Moderation dashboard: projects can be filtered by open/resolved status and sorted
+- Moderation dashboard: comments and ideas can be filtered by read status and resolved or hidden directly in the list
 
 ### Fixed
 
+- Footer: add missing netiquette link
+- Dashboard: module images use the new brand primary colour
+- Ideas: the back link on the create form returns to the module
+- Notifications: moderator invitations are also sent to unregistered email addresses
+- Invitations: only the invited email address can accept a participation or moderator invite
 - Learning Nuggets: draft and private nuggets are no longer served or listed
 - Learning Nuggets: the help sidebar keeps keyboard focus inside the dialog
-
+- Moderation dashboard: keep sorting working when comments reference deleted content or idea images cannot be read
 
 ## v2611.4
 

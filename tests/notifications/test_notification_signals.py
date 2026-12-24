@@ -419,6 +419,28 @@ def test_handle_moderator_invite_notification(
 
 
 @pytest.mark.django_db
+def test_handle_moderator_invite_notification_unregistered_email(
+    project_factory, moderator_invite_factory
+):
+    project = project_factory()
+    invited_email = "new.moderator@example.org"
+
+    moderator_invite_factory(project=project, email=invited_email)
+
+    assert (
+        Notification.objects.filter(
+            notification_type=NotificationType.PROJECT_MODERATION_INVITATION
+        ).count()
+        == 0
+    )
+    invited_emails = get_emails_for_address(invited_email)
+    assert len(invited_emails) == 1
+    subject = invited_emails[0].subject.lower()
+    assert project.name.lower() in subject
+    assert "moderat" in subject
+
+
+@pytest.mark.django_db
 def test_handle_moderator_invite_notification_case_insensitive_email(
     project_factory, moderator_invite_factory, user_factory
 ):

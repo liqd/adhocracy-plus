@@ -6,12 +6,12 @@
             {% for nugget in nuggets %}
                 <li>
                     <a class="learning-search-result"
-                       href="{{ nugget.get_absolute_url }}"
+                       href="{{ nugget.get_absolute_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
                        {% if is_htmx %}
-                       hx-get="{{ nugget.get_absolute_url }}"
+                       hx-get="{{ nugget.get_absolute_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
                        hx-target="#learning-content"
                        hx-swap="innerHTML"
-                       hx-push-url="true"
+                       hx-push-url="{{ nugget.get_absolute_url }}"
                        hx-sync="#learning-sidebar:replace"
                        {% endif %}>
                         {{ nugget.title }}

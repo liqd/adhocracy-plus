@@ -1,0 +1,33 @@
+{% load i18n wagtailimages_tags %}
+{% url 'learning_nuggets:nugget-detail' category_slug=nugget.category.slug nugget_slug=nugget.slug as nugget_url %}
+{% if not suggested %}<li>{% endif %}
+    <a class="learning-nugget{% if suggested %} learning-suggestion{% endif %}"
+       href="{{ nugget_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
+       {% if is_htmx %}
+       hx-get="{{ nugget_url }}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
+       hx-target="#learning-content"
+       hx-swap="innerHTML"
+       hx-push-url="{{ nugget_url }}"
+       hx-sync="#learning-sidebar:replace"
+       {% endif %}>
+        {% if nugget.icon %}
+            {% image nugget.icon fill-24x24 as nugget_icon %}
+            <img src="{{ nugget_icon.url }}"
+                 alt=""
+                 class="learning-nugget__icon"
+                 width="24"
+                 height="24">
+        {% else %}
+            <span class="learning-nugget__icon learning-nugget__icon--placeholder"
+                  aria-hidden="true"></span>
+        {% endif %}
+        <span class="learning-nugget__text">
+            <span class="learning-nugget__title">{{ nugget.title }}</span>
+            {% if nugget.read_length %}
+                <span class="learning-nugget__read-time">
+                    {% blocktranslate with minutes=nugget.read_length %}{{ minutes }} min read{% endblocktranslate %}
+                </span>
+            {% endif %}
+        </span>
+    </a>
+{% if not suggested %}</li>{% endif %}

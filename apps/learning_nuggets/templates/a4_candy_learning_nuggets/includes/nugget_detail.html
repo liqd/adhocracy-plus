@@ -1,11 +1,12 @@
 {% load i18n wagtailcore_tags %}
+<span data-learning-from="{{ from_path }}" hidden></span>
 <nav class="learning-breadcrumb">
-    <a href="{% url 'learning_nuggets:index' %}"
+    <a href="{% url 'learning_nuggets:index' %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        {% if is_htmx %}
-       hx-get="{% url 'learning_nuggets:index' %}"
+       hx-get="{% url 'learning_nuggets:index' %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        hx-target="#learning-content"
        hx-swap="innerHTML"
-       hx-push-url="true"
+       hx-push-url="{% url 'learning_nuggets:index' %}"
        hx-sync="#learning-sidebar:replace"
        {% endif %}>
         <i class="fas fa-chevron-left learning-breadcrumb__icon"

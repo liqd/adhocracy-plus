@@ -1,12 +1,13 @@
 {% load i18n rules learning_nuggets_tags wagtailimages_tags %}
+<span data-learning-from="{{ from_path }}" hidden></span>
 
 <nav class="learning-breadcrumb">
-    <a href="{% url 'learning_nuggets:index' %}"
+    <a href="{% url 'learning_nuggets:index' %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        {% if is_htmx %}
-       hx-get="{% url 'learning_nuggets:index' %}"
+       hx-get="{% url 'learning_nuggets:index' %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
        hx-target="#learning-content"
        hx-swap="innerHTML"
-       hx-push-url="true"
+       hx-push-url="{% url 'learning_nuggets:index' %}"
        hx-sync="#learning-sidebar:replace"
        {% endif %}>
         <i class="fas fa-chevron-left learning-breadcrumb__icon"
@@ -23,13 +24,13 @@
         <ul class="learning-nuggets-grid u-list-reset">
             {% for nugget in nuggets %}
                 <li class="learning-nugget-item">
-                    <a href="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}"
+                    <a href="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
                        class="nugget-link"
                        {% if is_htmx %}
-                       hx-get="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}"
+                       hx-get="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}{% if from_path %}?from={{ from_path|urlencode }}{% endif %}"
                        hx-target="#learning-content"
                        hx-swap="innerHTML"
-                       hx-push-url="true"
+                       hx-push-url="{% url 'learning_nuggets:nugget-detail' category_slug=category.slug nugget_slug=nugget.slug %}"
                        hx-sync="#learning-sidebar:replace"
                        {% endif %}>
                         

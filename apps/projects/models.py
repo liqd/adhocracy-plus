@@ -31,14 +31,27 @@ class Invite(base.TimeStampedModel):
         self.delete()
 
 
-class ParticipantInviteManager(models.Manager):
+class AbstractInviteManager(models.Manager):
+    email_class = None
+
     def invite(self, creator, project, email, site):
         invite = super().create(
             project=project, creator=creator, email=email, site=site
         )
-        if not User.objects.filter(email__iexact=email).exists():
-            emails.InviteParticipantEmail.send(invite)
+        notification_handled = getattr(invite, "_invite_notification_handled", None)
+        if notification_handled is None:
+            notification_handled = User.objects.filter(email__iexact=email).exists()
+        if not notification_handled:
+            try:
+                self.email_class.send(invite)
+            except Exception:
+                invite.delete()
+                raise
         return invite
+
+
+class ParticipantInviteManager(AbstractInviteManager):
+    email_class = emails.InviteParticipantEmail
 
 
 class ParticipantInvite(Invite):
@@ -62,14 +75,8 @@ class ParticipantInvite(Invite):
         unique_together = ("email", "project")
 
 
-class ModeratorInviteManager(models.Manager):
-    def invite(self, creator, project, email, site):
-        invite = super().create(
-            project=project, creator=creator, email=email, site=site
-        )
-        # Replaced by notification email
-        # emails.InviteModeratorEmail.send(invite)
-        return invite
+class ModeratorInviteManager(AbstractInviteManager):
+    email_class = emails.InviteModeratorEmail
 
 
 class ModeratorInvite(Invite):
@@ -165,9 +172,7 @@ def create_insight_context(insight: ProjectInsight) -> dict:
         counts.append((_("interactive event questions"), insight.live_questions))
 
     return dict(
-        insight_label=_(
-            """This section provides an overview of the participation
-            activities in this project."""
-        ),
+        insight_label=_("""This section provides an overview of the participation
+            activities in this project."""),
         counts=counts,
     )

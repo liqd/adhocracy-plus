@@ -1,4 +1,4 @@
-{% load i18n static %}
+{% load i18n static learning_nuggets_tags %}
 <noscript>
     <a href="{% url 'learning_nuggets:index' %}"
        class="learning-toggle__noscript">{% translate 'Go to Learning Center' %}</a>
@@ -37,6 +37,7 @@
             <label class="visually-hidden" for="learning-search-input">
                 {% translate 'Search help content' %}
             </label>
+            <input type="hidden" name="from" value="{{ from_path|default:request.path|learning_from_path }}">
             <i class="fas fa-magnifying-glass learning-search__icon" aria-hidden="true"></i>
             <input id="learning-search-input"
                    class="learning-search__input"

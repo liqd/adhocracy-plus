@@ -4,6 +4,7 @@ A4_ORGANISATION_FACTORY = "tests.factories.OrganisationFactory"
 A4_USER_FACTORY = "tests.factories.UserFactory"
 
 ACCOUNT_EMAIL_VERIFICATION = "optional"
+ACCOUNT_EMAIL_CONFIRMATION_COOLDOWN = 0
 
 SITE_ID = 1
 
