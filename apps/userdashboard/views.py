@@ -19,7 +19,8 @@ from adhocracy4.rules import mixins as rules_mixins
 from apps.documents.models import Chapter
 from apps.documents.models import Paragraph
 from apps.moderatorfeedback.models import ModeratorCommentFeedback
-from apps.notifications.utils import get_notifications_by_section
+from apps.notifications.utils import get_notifications_for_filter
+from apps.notifications.utils import normalize_notification_filter
 from apps.organisations.models import Organisation
 from apps.users.models import User
 
@@ -65,11 +66,6 @@ class UserDashboardOverviewView(UserDashboardBaseMixin):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
-        # Translated strings
-        context["dashboard_description"] = _(
-            "All your important updates, all in one place — from reactions to your posts, to results from your saved searches, to the latest news from projects you follow. You can fine-tune what you get in Notification Settings in your account."
-        )
 
         context["all_notifications_title"] = _("Notifications")
 
@@ -136,58 +132,67 @@ class UserDashboardNotificationsBaseView(UserDashboardBaseMixin):
 
     paginate_by = 10
 
-    def _get_notifications_context(self):
+    def _get_notifications_context(self, page_number=None, active_filter=None):
         """Shared context logic used by both full and partial views"""
-        context = {}
+        if active_filter is None:
+            active_filter = self.request.GET.get("filter")
+        active_filter = normalize_notification_filter(active_filter)
 
-        # Translated strings
-        context["dashboard_description"] = _(
-            "All your important updates, all in one place — from reactions to your posts, to results from your saved searches, to the latest news from projects you follow. You can fine-tune what you get in Notification Settings in your account."
-        )
+        if page_number in (None, ""):
+            page_number = self.request.GET.get("page", 1)
 
-        # Interactions section
-        context["interactions_title"] = _("Interactions")
-        context["interactions_description"] = _(
-            "See all the ways you've connected and engaged with other members of the platform."
-        )
-        context["interactions_empty"] = _(
-            "You haven't interacted with anyone yet. Start exploring and connect with other members!"
-        )
+        context = {
+            "active_filter": active_filter,
+            "active_filter_label": {
+                "all": _("All"),
+                "interactions": _("Interactions"),
+                "projects": _("Projects"),
+            }[active_filter],
+            "notification_filters": [
+                {"id": "all", "label": _("All")},
+                {"id": "interactions", "label": _("Interactions")},
+                {"id": "projects", "label": _("Projects")},
+            ],
+            "pagination_params": {"filter": active_filter},
+            "section_id": "notifications",
+            "param_name": "page",
+            "is_preview_list": False,
+        }
 
-        # Projects section
-        context["projects_title"] = _("Projects")
-        context["projects_description"] = _(
-            "Stay up to date with everything happening in the projects you follow — all the latest updates, right here."
-        )
-        context["projects_empty"] = _("No project updates yet")
-
-        # Get all user notifications
         notifications = self.request.user.notifications.all().order_by("-created")
-
-        # INTERACTIONS: User engagement notifications
-        interactions = get_notifications_by_section(notifications, "interactions")
-
-        # PROJECTS: Project-related notifications
-        followed_projects = get_notifications_by_section(notifications, "projects")
-
-        # Unread counts
-        context["interactions_unread_count"] = interactions.filter(read=False).count()
-        context["projects_unread_count"] = followed_projects.filter(read=False).count()
-
-        # Pagination
-        context["interactions_page"] = self._paginate_queryset(
-            interactions, page_param="interactions_page"
+        filtered_notifications = get_notifications_for_filter(
+            notifications, active_filter
         )
-        context["projects_page"] = self._paginate_queryset(
-            followed_projects, page_param="projects_page"
+
+        context["unread_count"] = filtered_notifications.filter(read=False).count()
+        context["total_count"] = filtered_notifications.count()
+
+        page_obj = self._paginate_queryset(
+            filtered_notifications,
+            page_number=page_number,
         )
+        context["page_obj"] = page_obj
+        context["notifications_list"] = page_obj.object_list
+        context["page_number"] = page_obj.number
+        context["pagination_required"] = page_obj.has_other_pages()
+        context["empty_icon"] = "fa-comments"
+
+        if active_filter == "interactions":
+            context["empty_message"] = _(
+                "You haven't interacted with anyone yet. Start exploring and connect with other members!"
+            )
+        elif active_filter == "projects":
+            context["empty_message"] = _("No project updates yet")
+        else:
+            context["empty_message"] = _("You have no notifications.")
 
         return context
 
-    def _paginate_queryset(self, queryset, page_param):
+    def _paginate_queryset(self, queryset, page_number=None):
         """Helper method to paginate querysets."""
         paginator = Paginator(queryset, self.paginate_by)
-        page_number = self.request.GET.get(page_param, 1)
+        if page_number in (None, ""):
+            page_number = self.request.GET.get("page", 1)
         return paginator.get_page(page_number)
 
 
@@ -209,63 +214,7 @@ class UserDashboardNotificationsPartialView(UserDashboardNotificationsBaseView):
 
     def get(self, request, *args, **kwargs):
         context = self._get_notifications_context()
-
-        # Check if a specific card was requested
-        requested_card = request.GET.get("card")
-
-        if requested_card == "interactions":
-            # Return ONLY the interactions card
-            return render(
-                request,
-                "a4_candy_notifications/_notification_card.html",
-                self._get_interactions_context(context),
-            )
-
-        elif requested_card == "projects":
-            # Return ONLY the projects card
-            return render(
-                request,
-                "a4_candy_notifications/_notification_card.html",
-                self._get_projects_context(context),
-            )
-
-        else:
-            # No card specified = return full partial (both cards)
-            return render(request, self.template_name, context)
-
-    def _get_interactions_context(self, full_context):
-        """Extract only interactions card context"""
-        return {
-            "section_id": "interactions",
-            "title": full_context.get("interactions_title"),
-            "description": full_context.get("interactions_description"),
-            "unread_count": full_context.get("interactions_unread_count"),
-            "notifications_list": full_context.get("interactions_page").object_list,
-            "page_obj": full_context.get("interactions_page"),
-            "param_name": "interactions_page",
-            "pagination_required": full_context.get(
-                "interactions_page"
-            ).has_other_pages(),
-            "is_preview_list": False,
-            "empty_message": full_context.get("interactions_empty"),
-            "empty_icon": "fa-comments",
-        }
-
-    def _get_projects_context(self, full_context):
-        """Extract only projects card context"""
-        return {
-            "section_id": "projects",
-            "title": full_context.get("projects_title"),
-            "description": full_context.get("projects_description"),
-            "unread_count": full_context.get("projects_unread_count"),
-            "notifications_list": full_context.get("projects_page").object_list,
-            "page_obj": full_context.get("projects_page"),
-            "param_name": "projects_page",
-            "pagination_required": full_context.get("projects_page").has_other_pages(),
-            "is_preview_list": False,
-            "empty_message": full_context.get("projects_empty"),
-            "empty_icon": "fa-comments",
-        }
+        return render(request, self.template_name, context)
 
 
 class UserDashboardActivitiesView(UserDashboardBaseMixin):

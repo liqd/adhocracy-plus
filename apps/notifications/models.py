@@ -271,6 +271,7 @@ class NotificationSettings(models.Model):
 
 class Notification(models.Model):
     objects = NotificationManager()
+    all_objects = models.Manager()
 
     message_template = models.CharField(max_length=255, default="")
     context = models.JSONField(default=dict, encoder=LazyEncoder)
@@ -294,6 +295,19 @@ class Notification(models.Model):
     read = models.BooleanField(default=False)
     read_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
+    deleted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name=_("Deleted at"),
+    )
+    deletion_batch = models.UUIDField(
+        null=True,
+        blank=True,
+        db_index=True,
+        editable=False,
+        verbose_name=_("Deletion batch"),
+    )
 
     # Optional links
     target_url = models.URLField(null=True, blank=True, verbose_name=_("Target URL"))
@@ -312,3 +326,14 @@ class Notification(models.Model):
             self.read = True
             self.read_at = timezone.now()
             self.save()
+
+    def soft_delete(self):
+        """Hide the notification for its recipient without removing the row."""
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["deleted_at"])
+
+    def restore(self):
+        """Restore a previously soft-deleted notification."""
+        self.deleted_at = None
+        self.deletion_batch = None
+        self.save(update_fields=["deleted_at", "deletion_batch"])

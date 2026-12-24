@@ -1,9 +1,7 @@
 {% load i18n notification_tags %}
 
-{% unread_notifications_count as unread_count %}
-<h2>{% trans 'Notifications' %} ({{ unread_count }})</h2>
-<p>{{ dashboard_description }}</p>
+{% url 'account_notification_settings' as notification_settings_url %}
+{% include "a4_candy_notifications/_notifications_heading.html" %}
+<p>{% blocktranslate with settings_url=notification_settings_url %}All your important updates, all in one place — from reactions to your posts, to results from your saved searches, to the latest news from projects you follow. You can fine-tune what you get in <a href="{{ settings_url }}">Notification Settings</a> in your account.{% endblocktranslate %}</p>
 
-{% include "a4_candy_notifications/_notification_card.html" with section_id="interactions" unread_count=interactions_unread_count title=interactions_title description=interactions_description notifications_list=interactions_page.object_list empty_icon="fa-comments" empty_message=interactions_empty pagination_required=interactions_page.has_other_pages page_obj=interactions_page param_name="interactions_page" %} 
-
-{% include "a4_candy_notifications/_notification_card.html" with section_id="projects" unread_count=projects_unread_count title=projects_title description=projects_description notifications_list=projects_page.object_list empty_icon="fa-comments" empty_message=projects_empty pagination_required=projects_page.has_other_pages page_obj=projects_page param_name="projects_page" %}
+{% include "a4_candy_notifications/_notification_card.html" with section_id="notifications" show_filter_toggle=True title=active_filter_label description="" unread_count=unread_count total_count=total_count notifications_list=notifications_list empty_icon=empty_icon empty_message=empty_message pagination_required=pagination_required page_obj=page_obj param_name="page" is_preview_list=False inline_alert_message=alert_message %}

@@ -155,6 +155,20 @@
     @include button-bg(#dc3545, #dc3545, $body-bg, 10%);
 }
 
+.btn.btn--danger-text {
+    color: $brand-danger;
+    border: none;
+    background-color: transparent;
+
+    &:hover,
+    &:focus,
+    &:active {
+        color: $brand-danger;
+        background-color: $bg-light;
+        text-decoration: none;
+    }
+}
+
 .btn--align-left {
     text-align: left;
 }

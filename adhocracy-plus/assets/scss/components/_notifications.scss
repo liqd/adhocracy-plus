@@ -1,5 +1,3 @@
-$light-blue: "#DFF6FF";
-
 .notifications_btn {
     width: 3em;
     height: 3em;
@@ -28,8 +26,12 @@ $light-blue: "#DFF6FF";
     height: 13px;
 }
 
-.read-notification {
-    opacity: 0.8;
+.notification-message {
+    color: $print-black;
+
+    a {
+        color: inherit;
+    }
 }
 
 .notification-icon-box {
@@ -37,12 +39,123 @@ $light-blue: "#DFF6FF";
     height: 40px;
     width: 40px;
     font-size: large;
-    background-color: $light-blue;
+    background-color: $blue-light;
     vertical-align: middle;
-    color: $brand-primary;
+    color: $print-black;
+}
+
+.read-notification {
+    .notification-icon-box {
+        background-color: $grey-100;
+        color: $gray;
+    }
+
+    .notification-message {
+        color: $gray;
+    }
+}
+
+.notification-action-btn {
+    background-color: transparent;
+    border-color: transparent;
+    color: $text-color;
+
+    &:hover,
+    &:focus,
+    &:active {
+        background-color: $bg-light;
+        border-color: transparent;
+        color: $text-color;
+        text-decoration: none;
+    }
+
+    &--danger {
+        color: $brand-danger;
+
+        &:hover,
+        &:focus,
+        &:active {
+            color: $brand-danger;
+        }
+    }
 }
 
 .unread-notification__single {
     margin-right: -4px;
     margin-top: -4px;
+}
+
+.notification-delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: $text-color-gray;
+
+    &:hover,
+    &:focus,
+    &:active {
+        color: $brand-danger;
+    }
+}
+
+.notification-delete-all-btn {
+    min-height: 44px;
+}
+
+.notification-undo-btn {
+    min-height: 0;
+    padding: 0;
+    vertical-align: baseline;
+}
+
+.notification-delete-modal {
+    max-width: 24rem;
+
+    .modal-header {
+        padding: 0.75rem 1rem 0.5rem;
+    }
+
+    .modal-body {
+        padding: 0.5rem 1rem 0.75rem;
+    }
+
+    .modal-footer {
+        padding: 0.5rem 1rem 0.75rem;
+    }
+}
+
+.notification-filter-toggle.btn-group > .btn {
+    border-radius: 0;
+}
+
+.notification-inline-alert {
+    display: block;
+    list-style: none;
+    text-align: left;
+
+    &:focus {
+        outline: none;
+    }
+
+    .alert__content {
+        max-width: none;
+    }
+}
+
+@media (width < 576px) {
+    .notification-filter-toggle {
+        display: flex;
+        width: 100%;
+
+        > .btn {
+            flex: 1 1 0;
+            min-width: 0;
+            padding-right: 0.125rem;
+            padding-left: 0.125rem;
+            white-space: nowrap;
+        }
+    }
 }

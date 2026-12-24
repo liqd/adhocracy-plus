@@ -9,6 +9,7 @@ This project (not yet) adheres to [Semantic Versioning](https://semver.org/spec/
 
 ### Added
 
+- Notifications: delete individual notifications and delete all notifications per filter (both with a short Undo), including a confirmation dialog and updated counters; improved notification icons, read/unread styling and mobile filters
 - Learning Nuggets: ported the Learning Center with category nuggets, help sidebar and video block
 - Learning Nuggets: live search in the help sidebar
 - Learning Nuggets: editors can link a nugget to Wagtail pages and to platform pages (organisation, project, project dashboard, project settings, moderation dashboard and each of the ten module types). Linked nuggets are suggested at the top of the help sidebar on those pages (ST-3303)

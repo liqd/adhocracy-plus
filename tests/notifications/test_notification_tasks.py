@@ -115,6 +115,33 @@ def test_user_both_follower_and_moderator_gets_one_notification(
 
 
 @pytest.mark.django_db
+def test_deleted_notification_prevents_duplicate_creation(
+    phase_factory, project_factory, user2
+):
+    """A deleted notification must still count for task deduplication."""
+    project = project_factory()
+    phase_factory(
+        module__project=project,
+        start_date=timezone.now() - timedelta(hours=12),
+        end_date=timezone.now() + timedelta(days=7),
+    )
+    Follow.objects.get_or_create(
+        project=project,
+        creator=user2,
+        defaults={"enabled": True},
+    )
+
+    send_recently_started_project_notifications()
+    notification = Notification.objects.get(recipient=user2)
+    notification.soft_delete()
+
+    send_recently_started_project_notifications()
+
+    assert Notification.all_objects.filter(recipient=user2).count() == 1
+    assert Notification.objects.filter(recipient=user2).count() == 0
+
+
+@pytest.mark.django_db
 def test_send_recently_completed_project_notifications(
     phase_factory, project_factory, user2
 ):

@@ -3,9 +3,16 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
+from apps.notifications.constants import DEFAULT_NOTIFICATION_ICON
+from apps.notifications.constants import NOTIFICATION_TYPE_ICONS
 from apps.notifications.models import Notification
 
 register = template.Library()
+
+
+@register.filter
+def notification_icon(notification_type):
+    return NOTIFICATION_TYPE_ICONS.get(notification_type, DEFAULT_NOTIFICATION_ICON)
 
 
 @register.simple_tag(takes_context=True)

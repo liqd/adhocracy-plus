@@ -1,0 +1,4 @@
+{% load i18n notification_tags %}
+
+{% unread_notifications_count as unread_count %}
+<h2 id="notifications-heading" tabindex="-1"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>{% if unread_count %}{% blocktranslate count counter=unread_count %}Notifications ({{ counter }} unread){% plural %}Notifications ({{ counter }} unread){% endblocktranslate %}{% else %}{% trans 'Notifications' %}{% endif %}</h2>

@@ -12,20 +12,24 @@ class NotificationAdmin(admin.ModelAdmin):
         "read",
         "created",
         "read_at",
+        "deleted_at",
     )
-    list_filter = ("notification_type", "read", "created")
+    list_filter = ("notification_type", "read", "created", "deleted_at")
     search_fields = ("recipient__username", "recipient__email", "message_template")
     date_hierarchy = "created"
     raw_id_fields = ("recipient",)
-    readonly_fields = ("created", "read_at")
+    readonly_fields = ("created", "read_at", "deleted_at")
     ordering = ("-created",)
 
     fieldsets = (
         (None, {"fields": ("recipient", "notification_type")}),
         ("Content", {"fields": ("message_template", "context")}),
-        ("Status", {"fields": ("read", "read_at", "created")}),
+        ("Status", {"fields": ("read", "read_at", "created", "deleted_at")}),
         ("Links", {"fields": ("target_url",)}),
     )
+
+    def get_queryset(self, request):
+        return models.Notification.all_objects.all()
 
 
 @admin.register(models.NotificationSettings)

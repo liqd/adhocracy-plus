@@ -1,0 +1,16 @@
+{% load i18n %}
+
+<div class="btn-group notification-filter-toggle" role="group" aria-label="{% translate 'Filter notifications' %}">
+    {% for filter in notification_filters %}
+        <a
+            class="btn btn-sm {% if filter.id == active_filter %}btn--default{% else %}btn--light{% endif %}"
+            href="{% url 'userdashboard-notifications' %}?filter={{ filter.id }}"
+            hx-get="{% url 'userdashboard-notifications-partial' %}?filter={{ filter.id }}"
+            hx-target="#notifications-container"
+            hx-swap="innerHTML"
+            hx-push-url="{% url 'userdashboard-notifications' %}?filter={{ filter.id }}"
+            {% if filter.id == active_filter %}aria-current="page"{% endif %}>
+            {{ filter.label }}
+        </a>
+    {% endfor %}
+</div>

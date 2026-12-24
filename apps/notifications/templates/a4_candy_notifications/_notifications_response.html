@@ -1,0 +1,4 @@
+{% include "a4_candy_notifications/_notifications_partial.html" %}
+{% if announcement %}
+<div hx-swap-oob="innerHTML:#notifications-live-region">{{ announcement }}</div>
+{% endif %}

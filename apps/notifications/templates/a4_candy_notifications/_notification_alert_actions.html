@@ -1,0 +1,22 @@
+{% load i18n %}
+
+{% if alert_empty_message %}
+    <span class="visually-hidden">{{ alert_empty_message }}</span>
+{% endif %}
+{% if alert_undo_url %}
+    <form
+        method="post"
+        action="{{ alert_undo_url }}"
+        hx-post="{{ alert_undo_url }}"
+        hx-target="closest li"
+        hx-swap="outerHTML"
+        class="d-inline ms-2">
+        {% csrf_token %}
+        <input type="hidden" name="page" value="{{ page_number|default:1 }}">
+        <input type="hidden" name="filter" value="{{ active_filter|default:'all' }}">
+        <button type="submit" class="btn btn--link notification-undo-btn">
+            <i class="fas fa-undo me-1" aria-hidden="true"></i>
+            {% translate "Undo" %}
+        </button>
+    </form>
+{% endif %}

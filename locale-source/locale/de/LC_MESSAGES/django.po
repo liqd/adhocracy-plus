@@ -3914,10 +3914,15 @@ msgid "Notification"
 msgstr "Benachrichtigung"
 
 #: apps/notifications/models.py:304
-#: apps/notifications/templates/a4_candy_notifications/_notifications_partial.html:4
-#: apps/userdashboard/views.py:71
 msgid "Notifications"
 msgstr "Benachrichtigungen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notifications_heading.html
+#, python-format
+msgid "Notifications ({{ counter }} unread)"
+msgid_plural "Notifications ({{ counter }} unread)"
+msgstr[0] "Benachrichtigungen ({{ counter }} ungelesen)"
+msgstr[1] "Benachrichtigungen ({{ counter }} ungelesen)"
 
 #: apps/notifications/strategies/base.py:35
 msgid "Your submission was accepted"
@@ -6788,17 +6793,19 @@ msgstr "Auswahl von Projekten, denen ich folge"
 msgid "You are not active in any projects yet."
 msgstr "Sie sind noch in keinem Projekt aktiv."
 
-#: apps/userdashboard/views.py:68 apps/userdashboard/views.py:142
+#: apps/notifications/templates/a4_candy_notifications/_notifications_partial.html:5
+#, python-format
 msgid ""
-"All your important updates, all in one place — from reactions to your posts,"
-" to results from your saved searches, to the latest news from projects you "
-"follow. You can fine-tune what you get in Notification Settings in your "
-"account."
+"All your important updates, all in one place — from reactions to your posts, "
+"to results from your saved searches, to the latest news from projects you "
+"follow. You can fine-tune what you get in <a href=\"{{ settings_url }}\">"
+"Notification Settings</a> in your account."
 msgstr ""
 "Alle wichtigen Updates an einem Ort: von Reaktionen auf Ihre Beiträge über "
 "Ergebnisse Ihrer gespeicherten Suchanfragen bis hin zu den neuesten "
-"Nachrichten aus Projekten, denen Sie folgen. Sie können die "
-"Benachrichtigungseinstellungen Ihres Accounts individuell anpassen."
+"Nachrichten aus Projekten, denen Sie folgen. Sie können die <a "
+"href=\"{{ settings_url }}\">Benachrichtigungseinstellungen</a> in Ihrem "
+"Konto individuell anpassen."
 
 #: apps/userdashboard/views.py:74 apps/userdashboard/views.py:146
 msgid "Interactions"
@@ -8425,6 +8432,63 @@ msgstr "Um deine Daten zu schützen, wird das Video erst nach dem Klick geladen.
 msgid "Play video"
 msgstr "Video abspielen"
 
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all"
+msgstr "Alle löschen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+msgid "Delete all notifications"
+msgstr "Alle Benachrichtigungen löschen"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_card.html
+#, python-format
+msgid "Delete all notifications: %(section)s"
+msgstr "Alle Benachrichtigungen löschen: %(section)s"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_actions.html
+#, python-format
+msgid "Delete %(counter)s notification?"
+msgid_plural "Delete all %(counter)s notifications?"
+msgstr[0] "%(counter)s Benachrichtigung löschen?"
+msgstr[1] "Alle %(counter)s Benachrichtigungen löschen?"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_list.html
+msgid "Delete notification:"
+msgstr "Benachrichtigung löschen:"
+
+#: apps/notifications/templates/a4_candy_notifications/_notification_alert_actions.html
+msgid "Undo"
+msgstr "Rückgängig machen"
+
+#: apps/notifications/views.py
+msgid "You have no notifications."
+msgstr "Sie haben keine Benachrichtigungen."
+
+#: apps/notifications/views.py
+msgid "Notification deleted"
+msgstr "Benachrichtigung gelöscht"
+
+#: apps/notifications/views.py
+msgid "Notification restored"
+msgstr "Benachrichtigung wiederhergestellt"
+
+#: apps/notifications/views.py
+#, python-format
+msgid "%(count)s notification deleted"
+msgid_plural "%(count)s notifications deleted"
+msgstr[0] "%(count)s Benachrichtigung gelöscht"
+msgstr[1] "%(count)s Benachrichtigungen gelöscht"
+
+#: apps/notifications/views.py
+#, python-format
+msgid "%(count)s notification restored"
+msgid_plural "%(count)s notifications restored"
+msgstr[0] "%(count)s Benachrichtigung wiederhergestellt"
+msgstr[1] "%(count)s Benachrichtigungen wiederhergestellt"
+
+#: apps/userdashboard/templates/a4_candy_userdashboard/userdashboard_notifications.html
+msgid "Something went wrong. Please try again."
+msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
 #: apps/learning_nuggets/templates/a4_candy_learning_nuggets/includes/suggested_nuggets.html
 msgid "Recommendations for this page"
 msgstr "Empfehlungen für diese Seite"
