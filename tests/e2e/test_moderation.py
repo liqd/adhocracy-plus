@@ -147,7 +147,15 @@ def test_moderator_adds_and_deletes_feedback(
     assert db_commit(_verify) is True
 
     notification.locator(f"#moderation-notification-comment-{comment.pk}-reply").click()
-    page.get_by_role("button", name="Delete feedback").click()
+    with page.expect_response(
+        lambda response: response.request.method == "DELETE"
+        and "/moderatorfeedback/" in response.url
+    ) as delete_response:
+        page.get_by_role("button", name="Delete feedback").click()
+    assert delete_response.value.status == 204
+    expect(page.locator("#alert")).to_contain_text(
+        "Your feedback was successfully deleted."
+    )
 
     expect(feedback).not_to_be_attached(timeout=15000)
 
