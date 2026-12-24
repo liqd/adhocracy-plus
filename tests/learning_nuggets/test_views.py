@@ -633,7 +633,9 @@ def test_index_shows_public_category_name(client):
 
     content = client.get(reverse("learning_nuggets:index")).content.decode()
 
-    assert '<span class="learning-category__name">Grundlagen</span>' in content
+    assert (
+        '<span class="learning-category__name" lang="de">Grundlagen</span>' in content
+    )
     assert "Grundlagen (T/I/M)" not in content
 
 
@@ -648,7 +650,7 @@ def test_category_page_shows_public_category_name(client):
         reverse("learning_nuggets:category", kwargs={"category_slug": "grundlagen"})
     ).content.decode()
 
-    assert re.search(r'u-spacer-bottom">\s*Grundlagen\s*</h2>', content)
+    assert re.search(r'u-spacer-bottom" lang="de">\s*Grundlagen\s*</h2>', content)
     assert "Grundlagen (T/I/M)" not in content
 
 
@@ -676,12 +678,12 @@ def test_nugget_page_does_not_repeat_page_title_as_section_heading(client):
     ).content.decode()
 
     page_title = (
-        '<h2 class="learning-content__title learning-content__title--lg">'
-        "Profil einrichten</h2>"
+        '<h2 class="learning-content__title learning-content__title--lg" '
+        'lang="de">Profil einrichten</h2>'
     )
     section_heading = (
-        '<h3 class="learning-content__title learning-content__title--md">'
-        "Profil einrichten</h3>"
+        '<h3 class="learning-content__title learning-content__title--md" '
+        'lang="de">Profil einrichten</h3>'
     )
     assert content.count(page_title) == 1
     assert section_heading not in content
@@ -711,8 +713,8 @@ def test_nugget_page_renders_distinct_section_heading(client):
     ).content.decode()
 
     assert (
-        '<h3 class="learning-content__title learning-content__title--md">'
-        "Erster Schritt</h3>" in content
+        '<h3 class="learning-content__title learning-content__title--md" '
+        'lang="de">Erster Schritt</h3>' in content
     )
 
 
@@ -845,8 +847,8 @@ def test_distinct_section_heading_with_diacritics_is_rendered(client):
     ).content.decode()
 
     assert (
-        '<h3 class="learning-content__title learning-content__title--md">'
-        "Fördern</h3>" in content
+        '<h3 class="learning-content__title learning-content__title--md" '
+        'lang="de">Fördern</h3>' in content
     )
 
 
