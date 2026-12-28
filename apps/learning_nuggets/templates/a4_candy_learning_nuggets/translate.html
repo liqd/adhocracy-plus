@@ -1,0 +1,21 @@
+{% extends "wagtailadmin/base.html" %} {% load i18n wagtailadmin_tags %} {%
+block titletag %}{{ title }} {{ subtitle }}{% endblock titletag %} {% block
+content %} {% include "wagtailadmin/shared/header.html" with title=title
+subtitle=subtitle icon="doc-empty-inverse" %}
+
+<div class="nice-padding">
+    <form method="post">
+        {% csrf_token %}
+        <ul class="fields">
+            {% for field in form %}
+            <li>{% formattedfield field %}</li>
+            {% endfor %}
+            <li>
+                <button type="submit" class="button">
+                    {% translate "Translate" %}
+                </button>
+            </li>
+        </ul>
+    </form>
+</div>
+{% endblock content %}

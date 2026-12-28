@@ -10,7 +10,8 @@ This app introduces the **Learning Center**, a dynamic content hub for education
   A singleton page under the homepage that acts as the entry point to the Learning Center. It renders a category-based index and loads nugget content dynamically.
 
 - **Category-Based Nuggets**  
-  Nuggets are organized into categories (managed as **Wagtail snippets**) and rendered via custom URLs like:  
+  Nuggets are organized into categories (managed as **Wagtail snippets**) and rendered via custom URLs like:
+
   ```
   /learning-center/<category>/<nugget>/
   ```
@@ -67,6 +68,7 @@ This page will become the parent for all individual nuggets.
 - Assign them to nuggets through the dropdown field in each nugget page
 
 Each category has:
+
 - A slug (used in URLs)
 - An internal name (used in Wagtail to tell categories apart)
 - An optional public name (shown in the Learning Center, falls back to the internal name)
@@ -108,25 +110,26 @@ locale by a data migration; new categories and permission levels default to
 German in the Wagtail admin.
 
 - Editors translate an existing German page or snippet with the **Translate**
-action. Pages are created as drafts and need to be published before they are
-served; snippets copy all fields immediately. Translating a nested page requires
-translating its parent page first (the translation form links to it). For a
-help-area-only rollout, keep the translated ancestor homepage as a draft: a
-published English homepage switches Wagtail's routing for the whole English
-page tree, so untranslated CMS pages would need translations too.
+  action. This action is scoped to `LearningCenterPage`, `LearningNuggetPage`,
+  `LearningCategory` and `PermissionLevel`. Pages are created as drafts and need
+  to be published before they are served; snippets copy all fields immediately.
+- The other CMS pages (homepage, simple pages, news, use cases, contact pages)
+  keep their single-record **Common / English / German** edit tabs and are not
+  translated in Wagtail. A Learning Center page translation can therefore be
+  created under its existing German CMS parent without creating a native
+  translation of that CMS parent.
 - Translation copies keep the same fields and panels, including
-suggestion links. Suggested pages are matched across a page's translation
-family, so a suggestion linked to the German page also works on its English
-translation.
+  suggestion links. Suggested pages are matched across a page's translation
+  family, so a suggestion linked to the German page also works on its English
+  translation.
 - If an English translation is missing or unpublished, the German original is
-shown instead. Search and suggestions only operate on the resolved language
-version, so German and English versions never appear twice.
+  shown instead. Search and suggestions only operate on the resolved language
+  version, so German and English versions never appear twice.
 - The help area uses the active UI language rather than language-prefixed URLs.
-The content language is marked with `lang` attributes so screen readers
-pronounce German fallback content correctly while the UI is in English.
-- Existing editor groups that can edit pages or Learning Center snippets are
-granted the `Can submit translations` permission by migration. Check this in
-Wagtail admin under Settings → Groups after deploying to an existing instance.
+  The content language is marked with `lang` attributes so screen readers
+  pronounce German fallback content correctly while the UI is in English.
+- Translation uses the normal page and snippet edit permissions; no separate
+  translation permission is required.
 
 ### 6. Link Nuggets to Pages
 

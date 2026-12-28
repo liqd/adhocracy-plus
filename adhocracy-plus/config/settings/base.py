@@ -64,7 +64,6 @@ INSTALLED_APPS = (
     "wagtail.contrib.forms",
     "wagtail.contrib.redirects",
     "wagtail.contrib.settings",
-    "wagtail.contrib.simple_translation",
     "wagtail.contrib.styleguide",
     "wagtail.embeds",
     "wagtail.sites",

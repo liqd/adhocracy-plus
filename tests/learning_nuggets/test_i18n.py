@@ -403,29 +403,6 @@ def test_translated_wagtail_page_matches_suggestion_family(client):
 
 
 @pytest.mark.django_db
-def test_translation_permission_is_granted_to_existing_editors():
-    import importlib
-
-    from django.apps import apps
-    from django.contrib.auth.models import Group
-    from wagtail.models import GroupPagePermission
-
-    migration = importlib.import_module(
-        "apps.learning_nuggets.migrations.0017_grant_translation_permission"
-    )
-    group = Group.objects.create(name="Existing editors")
-    page = Page.get_first_root_node()
-    GroupPagePermission.objects.create(group=group, page=page, permission_type="change")
-
-    migration.grant_submit_translation_permission(apps, None)
-
-    assert group.permissions.filter(
-        content_type__app_label="simple_translation",
-        codename="submit_translation",
-    ).exists()
-
-
-@pytest.mark.django_db
 def test_new_category_created_in_admin_defaults_to_german(client, admin):
     de, _en = _locales()
     client.force_login(admin)
@@ -459,11 +436,11 @@ def test_snippet_translate_action_creates_english_translation(client, admin):
     client.force_login(admin)
 
     url = reverse(
-        "simple_translation:submit_snippet_translation",
+        "learning_nuggets_translation:translate_snippet",
         args=["a4_candy_learning_nuggets", "learningcategory", category.pk],
     )
     assert client.get(url).status_code == 200
-    response = client.post(url, {"locales": [en.pk]})
+    response = client.post(url, {"locale": en.pk})
 
     assert response.status_code == 302
     translated = category.get_translation(en)
@@ -473,16 +450,112 @@ def test_snippet_translate_action_creates_english_translation(client, admin):
 
 
 @pytest.mark.django_db
-def test_page_translate_action_creates_english_translation(client, admin):
-    _de, en = _locales()
-    center = _setup_center()
+def test_page_translate_action_can_copy_subtree(client, admin):
+    de, en = _locales()
+    root = Page.get_first_root_node()
+    home = HomePage(title="Home", slug="translation-home", locale=de)
+    root.add_child(instance=home)
+    center = LearningCenterPage(
+        title="Learning Center", slug="learning-center", locale=de
+    )
+    home.add_child(instance=center)
+    category = LearningCategory.objects.create(name="Participants")
+    nugget = _add_nugget(center, category, "Profil einrichten", "profil-einrichten")
     client.force_login(admin)
 
-    url = reverse("simple_translation:submit_page_translation", args=[center.pk])
+    url = reverse("learning_nuggets_translation:translate_page", args=[center.pk])
+    response = client.post(url, {"locale": en.pk, "include_subtree": "on"})
+
+    assert response.status_code == 302
+    translated_center = center.get_translation(en)
+    translated_nugget = nugget.get_translation(en)
+    assert translated_nugget.get_parent().pk == translated_center.pk
+    assert translated_nugget.locale_id == en.id
+    assert home.get_translations(inclusive=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_translate_actions_only_shown_for_learning_center_content(admin):
+    de, _en = _locales()
+    from apps.learning_nuggets.wagtail_hooks import page_header_translate_buttons
+    from apps.learning_nuggets.wagtail_hooks import page_listing_translate_buttons
+    from apps.learning_nuggets.wagtail_hooks import register_snippet_translation_buttons
+
+    root = Page.get_first_root_node()
+    home = HomePage(title="Home", slug="translation-home", locale=de)
+    root.add_child(instance=home)
+    center = LearningCenterPage(
+        title="Learning Center", slug="learning-center", locale=de
+    )
+    home.add_child(instance=center)
+    category = LearningCategory.objects.create(name="Participants")
+
+    assert list(page_header_translate_buttons(home, admin, "edit")) == []
+    assert list(page_listing_translate_buttons(home, admin)) == []
+    assert len(list(page_header_translate_buttons(center, admin, "edit"))) == 1
+    assert len(list(page_listing_translate_buttons(center, admin))) == 1
+    assert len(list(register_snippet_translation_buttons(category, admin))) == 1
+
+
+@pytest.mark.django_db
+def test_nugget_translation_creates_missing_learning_center_parent(client, admin):
+    de, en = _locales()
+    root = Page.get_first_root_node()
+    home = HomePage(title="Home", slug="translation-home", locale=de)
+    root.add_child(instance=home)
+    center = LearningCenterPage(
+        title="Learning Center", slug="learning-center", locale=de
+    )
+    home.add_child(instance=center)
+    category = LearningCategory.objects.create(name="Participants")
+    nugget = _add_nugget(center, category, "Profil einrichten", "profil-einrichten")
+    client.force_login(admin)
+
+    url = reverse("learning_nuggets_translation:translate_page", args=[nugget.pk])
+    response = client.post(url, {"locale": en.pk})
+
+    assert response.status_code == 302
+    translated_center = center.get_translation(en)
+    translated_nugget = nugget.get_translation(en)
+    assert translated_nugget.get_parent().pk == translated_center.pk
+    assert translated_nugget.slug == nugget.slug
+    assert translated_nugget.locale_id == en.id
+
+
+@pytest.mark.django_db
+def test_cms_page_cannot_be_natively_translated(client, admin):
+    de, _en = _locales()
+    root = Page.get_first_root_node()
+    home = HomePage(title="Home", slug="translation-home", locale=de)
+    root.add_child(instance=home)
+    client.force_login(admin)
+
+    url = reverse("learning_nuggets_translation:translate_page", args=[home.pk])
+
+    assert client.get(url).status_code == 404
+    assert client.post(url, {"locale": _en.pk}).status_code == 404
+
+
+@pytest.mark.django_db
+def test_page_translate_action_creates_english_under_german_cms_parent(client, admin):
+    de, en = _locales()
+    root = Page.get_first_root_node()
+    home = HomePage(title="Home", slug="translation-home", locale=de)
+    root.add_child(instance=home)
+    center = LearningCenterPage(
+        title="Learning Center", slug="learning-center", locale=de
+    )
+    home.add_child(instance=center)
+    client.force_login(admin)
+
+    url = reverse("learning_nuggets_translation:translate_page", args=[center.pk])
     assert client.get(url).status_code == 200
-    response = client.post(url, {"locales": [en.pk]})
+    response = client.post(url, {"locale": en.pk})
 
     assert response.status_code == 302
     translated = center.get_translation(en)
     assert translated.translation_key == center.translation_key
     assert translated.live is False
+    assert translated.locale_id == en.id
+    assert translated.get_parent().pk == home.pk
+    assert home.get_translations(inclusive=True).count() == 1
