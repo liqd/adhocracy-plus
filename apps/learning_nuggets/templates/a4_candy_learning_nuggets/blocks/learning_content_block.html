@@ -2,7 +2,7 @@
 
 <article class="learning-content">
     {% if value.title and not value.title|same_heading:nugget_title %}
-        <h3 class="learning-content__title learning-content__title--md">{{ value.title }}</h3>
+        <h3 class="learning-content__title learning-content__title--md" lang="{{ nugget_language }}">{{ value.title }}</h3>
     {% endif %}
 
     {% if value.thumbnail %}
@@ -11,7 +11,7 @@
     {% endif %}
 
     {% if value.description %}
-        <div class="learning-content__description">{{ value.description|richtext }}</div>
+        <div class="learning-content__description" lang="{{ nugget_language }}">{{ value.description|richtext }}</div>
     {% endif %}
 
     {% for block in value.extras %}
@@ -65,7 +65,7 @@
                 <ul class="document-list">
                     {% for doc in documents %}
                         <li>
-                            <a href="{{ doc.value.url }}" target="_blank" class="document-link">
+                            <a href="{{ doc.value.url }}" target="_blank" class="document-link" lang="{{ nugget_language }}">
                                 {{ doc.value.title }}
                             </a>
                         </li>

@@ -10,7 +10,6 @@ from django.core import signing
 from django.core.cache import cache
 from django.http import Http404
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_GET
@@ -20,8 +19,11 @@ from django.views.generic import ListView
 from .models import LearningCategory
 from .suggestions import request_from_path
 from .suggestions import suggested_nuggets
+from .visibility import live_public_category_by_slug
 from .visibility import live_public_center
+from .visibility import live_public_nugget
 from .visibility import live_public_nuggets
+from .visibility import localized_categories
 
 EMBED_THUMBNAIL_SALT = "learning-nuggets-embed-thumbnail"
 EMBED_THUMBNAIL_TIMEOUT = 5
@@ -46,12 +48,22 @@ PLURAL_ENDINGS = (
 )
 
 
-def _stem(word):
-    """Reduce a German word to a rough stem so singular and plural match."""
-    word = word.casefold().translate(UMLAUT_TRANSLATION)
-    for ending, min_remaining in PLURAL_ENDINGS:
-        if word.endswith(ending) and len(word) - len(ending) >= min_remaining:
-            return word[: -len(ending)]
+def _stem(word, language_code="de"):
+    """Reduce a word to a rough stem so singular and plural match."""
+    word = word.casefold()
+    if language_code == "de":
+        word = word.translate(UMLAUT_TRANSLATION)
+        for ending, min_remaining in PLURAL_ENDINGS:
+            if word.endswith(ending) and len(word) - len(ending) >= min_remaining:
+                return word[: -len(ending)]
+        return word
+
+    if word.endswith("ies") and len(word) > 4:
+        return f"{word[:-3]}y"
+    if word.endswith("es") and len(word) > 4:
+        return word[:-2]
+    if word.endswith("s") and not word.endswith("ss") and len(word) > 3:
+        return word[:-1]
     return word
 
 
@@ -64,22 +76,24 @@ def _words_match(query_word, text_word):
     return len(shorter) >= 4 and longer.startswith(shorter)
 
 
-def matches_text(text, query):
-    """Case-insensitive match with basic German singular/plural support.
+def matches_text(text, query, language_code="de"):
+    """Case-insensitive match with basic singular/plural support.
 
     The plain substring check keeps prefix searches such as "regist" ->
     "Registration" working. The token/stem comparison additionally makes
-    "Profile" match "Profil" without introducing a search backend.
+    "Profile" match "Profil" in German without introducing a search backend.
     """
     normalised_query = query.casefold()
     if normalised_query in text.casefold():
         return True
 
-    query_words = [_stem(word) for word in WORD_RE.findall(normalised_query)]
+    query_words = [
+        _stem(word, language_code) for word in WORD_RE.findall(normalised_query)
+    ]
     if not query_words:
         return False
 
-    text_words = {_stem(word) for word in WORD_RE.findall(text)}
+    text_words = {_stem(word, language_code) for word in WORD_RE.findall(text)}
     return all(
         any(_words_match(query_word, text_word) for text_word in text_words)
         for query_word in query_words
@@ -92,7 +106,7 @@ def _description_text(description):
     return unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
 
 
-def _block_matches(block, query):
+def _block_matches(block, query, language_code="de"):
     """Return whether a single StreamField block matches ``query``.
 
     The acceptance criteria define three searchable fields: the page title
@@ -102,7 +116,7 @@ def _block_matches(block, query):
         return False
 
     value = block.value
-    if matches_text(value.get("title") or "", query):
+    if matches_text(value.get("title") or "", query, language_code):
         return True
 
     description = value.get("description")
@@ -110,12 +124,12 @@ def _block_matches(block, query):
         # RichText exposes the raw HTML in ``source``. Replace tags with a
         # space (so words from adjacent blocks do not get glued together) and
         # decode entities before matching the visible text.
-        if matches_text(_description_text(description), query):
+        if matches_text(_description_text(description), query, language_code):
             return True
     return False
 
 
-def search_nuggets(query):
+def search_nuggets(query, language_code=None):
     """Return live, public nuggets matching ``query``.
 
     Matching is case-insensitive, finds partial words and understands common
@@ -126,12 +140,20 @@ def search_nuggets(query):
     """
     if not query:
         return []
-    return _search_nuggets_in(_searchable_nuggets(), query)
+    return _search_nuggets_in(_searchable_nuggets(language_code), query)
 
 
-def _searchable_nuggets():
+def _searchable_nuggets(language_code=None):
     """Return the public, categorized nuggets once for a search request."""
-    return list(live_public_nuggets().filter(category__isnull=False))
+    return [
+        nugget
+        for nugget in live_public_nuggets(language_code=language_code)
+        if nugget.category_id
+    ]
+
+
+def _nugget_language(nugget):
+    return getattr(getattr(nugget, "locale", None), "language_code", None) or "de"
 
 
 def _search_nuggets_in(nuggets, query):
@@ -139,8 +161,11 @@ def _search_nuggets_in(nuggets, query):
     return [
         nugget
         for nugget in nuggets
-        if matches_text(nugget.title, query)
-        or any(_block_matches(block, query) for block in nugget.content)
+        if matches_text(nugget.title, query, _nugget_language(nugget))
+        or any(
+            _block_matches(block, query, _nugget_language(nugget))
+            for block in nugget.content
+        )
     ]
 
 
@@ -209,9 +234,9 @@ def correct_search_query(query, nuggets):
     return " ".join(corrected_words)
 
 
-def search_nuggets_with_correction(query):
+def search_nuggets_with_correction(query, language_code=None):
     """Search normally and only retry with a typo correction on no results."""
-    nuggets = _searchable_nuggets()
+    nuggets = _searchable_nuggets(language_code)
     results = _search_nuggets_in(nuggets, query)
     if results:
         return results, None
@@ -272,6 +297,9 @@ class HtmxTemplateMixin:
             return [self.htmx_template_name]
         return [self.template_name]
 
+    def get_language_code(self):
+        return getattr(self.request, "LANGUAGE_CODE", None)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["is_htmx"] = self.is_htmx
@@ -286,20 +314,16 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
     model = LearningCategory
 
     def get_queryset(self):
-        return (
-            super()
-            .get_queryset()
-            .select_related("permission_level")
-            .order_by("order", "name")
-        )
+        return localized_categories(self.get_language_code())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        language_code = self.get_language_code()
 
         # The custom view does not go through Wagtail's page serving, so the
         # page (used for the heading) is looked up once here for both the full
         # page and the htmx partial. This also enforces its view restrictions.
-        context["page"] = live_public_center()
+        context["page"] = live_public_center(language_code=language_code)
 
         # Live sidebar search. The query is capped to keep pathological input
         # from being echoed back (and matched) in full.
@@ -307,7 +331,7 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
         context["query"] = query
         if query:
             context["nuggets"], context["search_correction"] = (
-                search_nuggets_with_correction(query)
+                search_nuggets_with_correction(query, language_code=language_code)
             )
             context["search_summary"] = build_search_summary(
                 query,
@@ -325,16 +349,19 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
             return context
 
         context["suggested_nuggets"] = suggested_nuggets(
-            self.request, context["from_path"]
+            self.request, context["from_path"], language_code=language_code
         )
 
-        categories = list(context.get("grouped_categories", []))
+        categories = list(context.get("grouped_categories") or [])
 
         # One query for all visible nuggets keeps the per-category lists free
         # of N+1 queries.
         nuggets_by_category = {}
-        for nugget in live_public_nuggets().filter(category__isnull=False):
-            nuggets_by_category.setdefault(nugget.category_id, []).append(nugget)
+        for nugget in live_public_nuggets(language_code=language_code):
+            if nugget.category_id:
+                nuggets_by_category.setdefault(
+                    nugget.category.translation_key, []
+                ).append(nugget)
 
         grouped = {}
         for category in categories:
@@ -346,7 +373,7 @@ class LearningCenterView(HtmxTemplateMixin, ListView):
             group["categories"].append(
                 {
                     "category": category,
-                    "nuggets": nuggets_by_category.get(category.pk, []),
+                    "nuggets": nuggets_by_category.get(category.translation_key, []),
                 }
             )
 
@@ -369,13 +396,16 @@ class LearningCategoryView(HtmxTemplateMixin, DetailView):
 
     def get_object(self):
         # A restricted Learning Center also hides its category listings.
-        live_public_center()
-        return get_object_or_404(LearningCategory, slug=self.kwargs["category_slug"])
+        return live_public_category_by_slug(
+            self.kwargs["category_slug"], self.get_language_code()
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Evaluate the (live, public, ordered) nuggets once and reuse the list.
-        context["nuggets"] = list(self.object.ordered_nuggets())
+        context["nuggets"] = self.object.ordered_nuggets(
+            language_code=self.get_language_code()
+        )
         return context
 
 
@@ -389,14 +419,11 @@ class LearningNuggetView(HtmxTemplateMixin, DetailView):
     def get_object(self):
         # Get the nugget based on the slug, ensuring it belongs to the correct
         # category and is live / not private.
-        category = get_object_or_404(
-            LearningCategory, slug=self.kwargs["category_slug"]
+        language_code = self.get_language_code()
+        category = live_public_category_by_slug(
+            self.kwargs["category_slug"], language_code
         )
-        return get_object_or_404(
-            live_public_nuggets(),
-            slug=self.kwargs["nugget_slug"],
-            category=category,
-        )
+        return live_public_nugget(category, self.kwargs["nugget_slug"], language_code)
 
 
 def _fetch_embed_thumbnail(url):

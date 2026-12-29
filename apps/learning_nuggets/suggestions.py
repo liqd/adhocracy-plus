@@ -11,6 +11,8 @@ from wagtail.models import Page
 
 from adhocracy4.modules import models as module_models
 
+from .localization import get_content_language
+from .models import LearningNuggetPage
 from .page_contexts import MODULE_CONTEXT_PREFIX
 from .page_contexts import MODULE_VIEW_NAME
 from .page_contexts import VIEW_NAME_CONTEXTS
@@ -160,20 +162,41 @@ def resolve_page_contexts(request, from_path):
     return set(), set()
 
 
-def suggested_nuggets(request, from_path):
+def suggested_nuggets(request, from_path, language_code=None):
     """Return the live, public nuggets linked to the current page."""
     context_keys, page_ids = resolve_page_contexts(request, from_path)
     if not context_keys and not page_ids:
         return []
 
+    if language_code is None:
+        language_code = get_content_language(getattr(request, "LANGUAGE_CODE", None))
+
     filters = Q()
     if context_keys:
         filters |= Q(suggested_contexts__key__in=context_keys)
     if page_ids:
-        filters |= Q(suggested_pages__page_id__in=page_ids)
+        # Suggestions are copied when a nugget is translated, so the stored
+        # page can be in another language than the page currently viewed.
+        page_translation_keys = Page.objects.filter(pk__in=page_ids).values_list(
+            "translation_key", flat=True
+        )
+        filters |= Q(
+            suggested_pages__page__translation_key__in=list(page_translation_keys)
+        )
 
     # Uncategorized nuggets cannot be opened in the sidebar (they have no
     # detail URL), so they are not suggested either.
-    return list(
-        live_public_nuggets().filter(category__isnull=False).filter(filters).distinct()
+    resolved = [
+        nugget
+        for nugget in live_public_nuggets(language_code=language_code)
+        if nugget.category_id
+    ]
+    if not resolved:
+        return []
+
+    matching_pks = set(
+        LearningNuggetPage.objects.filter(pk__in=[nugget.pk for nugget in resolved])
+        .filter(filters)
+        .values_list("pk", flat=True)
     )
+    return [nugget for nugget in resolved if nugget.pk in matching_pks]

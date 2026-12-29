@@ -481,6 +481,12 @@ BLEACH_LIST = {
 # Wagtail
 WAGTAIL_SITE_NAME = "adhocracy+"
 WAGTAILIMAGES_IMAGE_MODEL = "a4_candy_cms_images.CustomImage"
+WAGTAIL_I18N_ENABLED = True
+# German is the primary content language; English is the second language.
+WAGTAIL_CONTENT_LANGUAGES = [
+    ("de", _("German")),
+    ("en", _("English")),
+]
 
 # adhocracy4
 

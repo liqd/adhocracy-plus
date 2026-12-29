@@ -7,6 +7,7 @@ from django.core.management.base import CommandError
 from wagtail.images import get_image_model
 from wagtail.models import Page
 
+from apps.learning_nuggets.localization import default_content_locale
 from apps.learning_nuggets.models import LearningCategory
 from apps.learning_nuggets.models import LearningCenterPage
 from apps.learning_nuggets.models import LearningNuggetPage
@@ -289,7 +290,8 @@ class Command(BaseCommand):
         )
 
     def _get_or_create_center(self, dry_run):
-        center = LearningCenterPage.objects.first()
+        locale = default_content_locale()
+        center = LearningCenterPage.objects.filter(locale=locale).first()
         if center:
             if not center.live:
                 if dry_run:
@@ -309,9 +311,11 @@ class Command(BaseCommand):
             )
 
         if dry_run:
-            return LearningCenterPage(title="Learning Center")
+            return LearningCenterPage(title="Learning Center", locale=locale)
 
-        center = LearningCenterPage(title="Learning Center", slug="learning-center")
+        center = LearningCenterPage(
+            title="Learning Center", slug="learning-center", locale=locale
+        )
         home.add_child(instance=center)
         center.save_revision().publish()
         self.stdout.write(
@@ -320,9 +324,11 @@ class Command(BaseCommand):
         return center
 
     def _create_categories(self):
+        locale = default_content_locale()
         permission_levels = {}
         for data in PERMISSION_LEVELS:
             level, _ = PermissionLevel.objects.get_or_create(
+                locale=locale,
                 name=data["name"],
                 defaults={"order": data["order"]},
             )
@@ -331,6 +337,7 @@ class Command(BaseCommand):
         categories = {}
         for data in CATEGORIES:
             category, _ = LearningCategory.objects.update_or_create(
+                locale=locale,
                 slug=data["slug"],
                 defaults={
                     "name": data["name"],
@@ -367,13 +374,14 @@ class Command(BaseCommand):
     def _create_nuggets(self, center, categories):
         created = updated = drafts = 0
         icons = {}
+        locale = default_content_locale()
 
         for data in NUGGETS:
             category = categories[data["category"]]
             content = [("learning_nugget", block) for block in data.get("blocks", [])]
             page = (
                 LearningNuggetPage.objects.child_of(center)
-                .filter(slug=data["slug"])
+                .filter(slug=data["slug"], locale=locale)
                 .first()
             )
             is_draft = data.get("draft", False)
@@ -393,6 +401,7 @@ class Command(BaseCommand):
                     read_length=data.get("read_length"),
                     order=data["order"],
                     live=not is_draft,
+                    locale=locale,
                 )
                 center.add_child(instance=page)
                 created += 1
@@ -418,8 +427,21 @@ class Command(BaseCommand):
         return created, updated, drafts
 
     def _delete_demo_data(self, dry_run):
-        pages = LearningNuggetPage.objects.filter(slug__startswith=DEMO_SLUG_PREFIX)
-        categories = LearningCategory.objects.filter(slug__startswith=DEMO_SLUG_PREFIX)
+        locale = default_content_locale()
+        page_keys = list(
+            LearningNuggetPage.objects.filter(
+                locale=locale, slug__startswith=DEMO_SLUG_PREFIX
+            ).values_list("translation_key", flat=True)
+        )
+        category_keys = list(
+            LearningCategory.objects.filter(
+                locale=locale, slug__startswith=DEMO_SLUG_PREFIX
+            ).values_list("translation_key", flat=True)
+        )
+        # Remove translations of the German demo records as well so a reset
+        # does not leave orphaned copies behind.
+        pages = LearningNuggetPage.objects.filter(translation_key__in=page_keys)
+        categories = LearningCategory.objects.filter(translation_key__in=category_keys)
 
         page_count = pages.count()
         category_count = categories.count()

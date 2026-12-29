@@ -1,0 +1,12 @@
+{% extends "wagtailadmin/base.html" %}{% load i18n %} {% block content %}
+<div class="nice-padding">
+    <h1>{{ title }}</h1>
+    <p>{{ subtitle }}</p>
+    <form method="post">
+        {% csrf_token %} {{ form.as_p }}
+        <button type="submit" class="button">
+            {% translate "Translate" %}
+        </button>
+    </form>
+</div>
+{% endblock content %}

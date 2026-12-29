@@ -3,7 +3,7 @@
 {% if value.media %}
     <figure class="media-with-caption" role="group" {% if value.title %}aria-labelledby="media-title"{% endif %}>
         {% if value.title %}
-            <h3 id="media-title" class="media-with-caption__title">{{ value.title }}</h3>
+            <h3 id="media-title" class="media-with-caption__title"{% if nugget_language %} lang="{{ nugget_language }}"{% endif %}>{{ value.title }}</h3>
         {% endif %}
 
         {% if value.media|is_audio %}
@@ -26,7 +26,7 @@
         {% endif %}
 
         {% if value.description %}
-            <figcaption id="media-description" class="mt-2 text-sm">
+            <figcaption id="media-description" class="mt-2 text-sm"{% if nugget_language %} lang="{{ nugget_language }}"{% endif %}>
                 {{ value.description }}
             </figcaption>
         {% endif %}
@@ -38,15 +38,15 @@
         <summary class="flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500">
             <h3 class="inline-block text-lg font-medium">{% translate 'Media transcript' %}</h3>
             <span class="details-arrow" aria-hidden="true">
-                <svg 
-                    xmlns="http://www.w3.org/2000/svg" 
-                    width="16" 
-                    height="16" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
-                    stroke="currentColor" 
-                    stroke-width="2" 
-                    stroke-linecap="round" 
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
                     stroke-linejoin="round"
                     class="transition-transform"
                 >
@@ -54,7 +54,7 @@
                 </svg>
             </span>
         </summary>
-        <div class="mt-2 pl-4 prose">
+        <div class="mt-2 pl-4 prose"{% if nugget_language %} lang="{{ nugget_language }}"{% endif %}>
             {{ value.transcript }}
         </div>
     </details>

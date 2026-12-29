@@ -10,7 +10,8 @@ This app introduces the **Learning Center**, a dynamic content hub for education
   A singleton page under the homepage that acts as the entry point to the Learning Center. It renders a category-based index and loads nugget content dynamically.
 
 - **Category-Based Nuggets**  
-  Nuggets are organized into categories (managed as **Wagtail snippets**) and rendered via custom URLs like:  
+  Nuggets are organized into categories (managed as **Wagtail snippets**) and rendered via custom URLs like:
+
   ```
   /learning-center/<category>/<nugget>/
   ```
@@ -67,6 +68,7 @@ This page will become the parent for all individual nuggets.
 - Assign them to nuggets through the dropdown field in each nugget page
 
 Each category has:
+
 - A slug (used in URLs)
 - An internal name (used in Wagtail to tell categories apart)
 - An optional public name (shown in the Learning Center, falls back to the internal name)
@@ -100,7 +102,45 @@ nugget's **Icon** field. The reading time is entered in minutes in the
 > organisation FK on the category). Implementation should filter/404 at object
 > level in the views.
 
-### 5. Link Nuggets to Pages
+### 5. English Translations
+
+Wagtail i18n is enabled with **German as the primary content language** and
+English as the second language. Existing content is assigned to the German
+locale by a data migration; new categories and permission levels default to
+German in the Wagtail admin.
+
+- Editors translate an existing German page or snippet with the **Translate**
+  action. This action is scoped to `LearningCenterPage`, `LearningNuggetPage`,
+  `LearningCategory` and `PermissionLevel`. Pages are created as drafts and need
+  to be published before they are served; snippets copy all fields immediately.
+- The other CMS pages (homepage, simple pages, news, use cases, contact pages)
+  keep their single-record **Common / English / German** edit tabs and are not
+  translated in Wagtail. A Learning Center page translation can therefore be
+  created under its existing German CMS parent without creating a native
+  translation of that CMS parent.
+- Translation copies keep the same fields and panels, including
+  suggestion links. Suggested pages are matched across a page's translation
+  family, so a suggestion linked to the German page also works on its English
+  translation.
+- If an English translation is missing or unpublished, the German original is
+  shown instead. Search and suggestions only operate on the resolved language
+  version, so German and English versions never appear twice.
+- The help area uses the active UI language rather than language-prefixed URLs.
+  The content language is marked with `lang` attributes so screen readers
+  pronounce German fallback content correctly while the UI is in English.
+- Translation uses the normal page and snippet edit permissions; no separate
+  translation permission is required. Each translated page and destination
+  parent must be editable/addable by the user, and a failed translation rolls
+  back all pages created by that action.
+- A category slug must be unique across all languages because German fallback
+  and active-language content can appear together; a permission level name must
+  be unique within its language. Translating a snippet into a language where
+  its slug or name is already used shows a form error instead of saving.
+- `seed_learning_nuggets` only creates and updates German demo records and
+  preserves existing translations when rerun. `--reset` removes the translations
+  of the German demo records together with the German demo content.
+
+### 6. Link Nuggets to Pages
 
 On the nugget page, open the **Suggested for pages** panel:
 

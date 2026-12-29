@@ -22,7 +22,7 @@
                   aria-hidden="true"></span>
         {% endif %}
         <span class="learning-nugget__text">
-            <span class="learning-nugget__title">{{ nugget.title }}</span>
+            <span class="learning-nugget__title" lang="{{ nugget.locale.language_code }}">{{ nugget.title }}</span>
             {% if nugget.read_length %}
                 <span class="learning-nugget__read-time">
                     {% blocktranslate with minutes=nugget.read_length %}{{ minutes }} min read{% endblocktranslate %}
