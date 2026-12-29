@@ -1,5 +1,7 @@
 from django import forms
 from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -50,6 +52,20 @@ class PageTranslateForm(TranslateForm):
             self.fields.pop("include_subtree")
 
 
+def _check_translation_permissions(source, destination_parent, user):
+    """Check that the user may copy a page below the destination parent.
+
+    ``Page.copy()`` skips Wagtail's permission checks, so the translation
+    action verifies each copied page and destination explicitly.
+    """
+    if user is None:
+        return
+    if not source.permissions_for_user(user).can_edit():
+        raise PermissionDenied
+    if not destination_parent.permissions_for_user(user).can_add_subpage():
+        raise PermissionDenied
+
+
 def copy_page_for_translation(page, locale, include_subtree=False, user=None):
     """Copy a Learning Center page into another locale.
 
@@ -58,6 +74,13 @@ def copy_page_for_translation(page, locale, include_subtree=False, user=None):
     parent translation when it exists, otherwise under the existing parent so
     CMS pages can stay single, dual-field records.
     """
+    with transaction.atomic():
+        return _copy_page_for_translation(
+            page, locale, include_subtree=include_subtree, user=user
+        )
+
+
+def _copy_page_for_translation(page, locale, include_subtree, user):
     source = page if page.live else page.get_latest_revision_as_object()
     source = source.specific
     parent = source.get_parent().specific
@@ -67,11 +90,13 @@ def copy_page_for_translation(page, locale, include_subtree=False, user=None):
         translated_parent = parent.get_translation_or_none(locale)
     if translated_parent is None and isinstance(source, LearningNuggetPage):
         if isinstance(parent, LearningCenterPage):
-            translated_parent = copy_page_for_translation(
+            translated_parent = _copy_page_for_translation(
                 parent, locale, include_subtree=False, user=user
             )
     if translated_parent is None:
         translated_parent = parent
+
+    _check_translation_permissions(source, translated_parent, user)
 
     slug = find_available_slug(translated_parent, source.slug)
     translated = source.copy(
@@ -88,7 +113,7 @@ def copy_page_for_translation(page, locale, include_subtree=False, user=None):
         for child in source.get_children():
             if child.has_translation(locale):
                 continue
-            copy_page_for_translation(
+            _copy_page_for_translation(
                 child.specific,
                 locale,
                 include_subtree=True,
@@ -116,9 +141,9 @@ class TranslateViewMixin(TemplateView):
                 "title": self.get_title(),
                 "subtitle": self.get_subtitle(),
                 "object": self.object,
-                "form": self.get_form(),
             }
         )
+        context.setdefault("form", self.get_form())
         return context
 
     def get_form(self):
@@ -160,7 +185,7 @@ class TranslateLearningPageView(TranslateViewMixin):
             )
             messages.success(request, _("The translation was created."))
             return redirect(reverse("wagtailadmin_pages:edit", args=[translated.pk]))
-        return self.render_to_response(self.get_context_data())
+        return self.render_to_response(self.get_context_data(form=form))
 
 
 class TranslateLearningSnippetView(TranslateViewMixin):
@@ -186,8 +211,15 @@ class TranslateLearningSnippetView(TranslateViewMixin):
         if form.is_valid():
             locale = form.cleaned_data["locale"]
             translated = self.object.copy_for_translation(locale)
-            translated.save()
+            try:
+                with transaction.atomic():
+                    translated.full_clean()
+                    translated.save()
+            except ValidationError as exc:
+                for message in exc.messages:
+                    form.add_error(None, message)
+                return self.render_to_response(self.get_context_data(form=form))
             messages.success(request, _("The translation was created."))
             edit_url_name = type(self.object).snippet_viewset.get_url_name("edit")
             return redirect(reverse(edit_url_name, args=[translated.pk]))
-        return self.render_to_response(self.get_context_data())
+        return self.render_to_response(self.get_context_data(form=form))

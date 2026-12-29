@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -68,6 +69,23 @@ class PermissionLevel(GermanDefaultLocaleMixin, TranslatableMixin, models.Model)
                 name="unique_permission_level_name_per_locale",
             )
         ]
+
+    def clean(self):
+        if not self.name:
+            return
+        locale_id = self.locale_id or self.get_default_locale().pk
+        duplicates = PermissionLevel.objects.filter(locale_id=locale_id, name=self.name)
+        if self.pk:
+            duplicates = duplicates.exclude(pk=self.pk)
+        if duplicates.exists():
+            raise ValidationError(
+                {
+                    "name": _(
+                        "A permission level with this name already exists in "
+                        "this language."
+                    )
+                }
+            )
 
     def __str__(self):
         return self.name
@@ -180,6 +198,29 @@ class LearningCategory(GermanDefaultLocaleMixin, TranslatableMixin, models.Model
         """Name shown in the Learning Center, falling back to the internal name."""
         return self.public_name or self.name
 
+    def _slug_in_use(self, slug):
+        """Return whether another category family uses this slug.
+
+        Translations of the same category share a slug, but unrelated
+        categories must not collide because German fallback and active-locale
+        content can appear in the same response.
+        """
+        queryset = LearningCategory.objects.filter(slug=slug)
+        if self.pk:
+            queryset = queryset.exclude(pk=self.pk)
+        return queryset.filter(
+            models.Q(locale_id=self.locale_id)
+            | ~models.Q(translation_key=self.translation_key)
+        ).exists()
+
+    def clean(self):
+        if not self.slug:
+            return
+        if self._slug_in_use(self.slug):
+            raise ValidationError(
+                {"slug": _("This slug is already used by another category.")}
+            )
+
     def save(self, *args, update_fields=None, **kwargs):
         if self.locale_id is None:
             self.locale = self.get_default_locale()
@@ -190,9 +231,7 @@ class LearningCategory(GermanDefaultLocaleMixin, TranslatableMixin, models.Model
             unique_slug = base_slug[:max_length]
             counter = 1
 
-            while LearningCategory.objects.filter(
-                locale_id=self.locale_id, slug=unique_slug
-            ).exists():
+            while self._slug_in_use(unique_slug):
                 suffix = f"-{counter}"
                 unique_slug = f"{base_slug[: max_length - len(suffix)]}{suffix}"
                 counter += 1

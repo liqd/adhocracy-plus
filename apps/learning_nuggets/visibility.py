@@ -94,12 +94,18 @@ def live_public_nuggets(language_code=None, category=None):
 
     Only live pages that are not inside a private section are returned. The
     active language wins when it has a live, public nugget; otherwise the
-    German original is used.
+    German original is used. Category filtering happens after resolving the
+    nugget families so the category of the active translation is used.
     """
-    queryset = live_public_nugget_queryset()
-    if category is not None:
-        queryset = queryset.filter(category__translation_key=category.translation_key)
-    return localize_nuggets(queryset, language_code)
+    nuggets = localize_nuggets(live_public_nugget_queryset(), language_code)
+    if category is None:
+        return nuggets
+    return [
+        nugget
+        for nugget in nuggets
+        if nugget.category_id
+        and nugget.category.translation_key == category.translation_key
+    ]
 
 
 def live_public_category_by_slug(category_slug, language_code=None):
@@ -111,11 +117,38 @@ def live_public_category_by_slug(category_slug, language_code=None):
     return category
 
 
+def _nugget_translation_key_for_slug(nugget_slug, language_code=None):
+    """Resolve a slug in the active language chain to a translation family."""
+    chain = language_chain(language_code)
+    candidates = live_public_nugget_queryset().filter(
+        slug=nugget_slug, locale__language_code__in=chain
+    )
+    keys_by_language = {}
+    for candidate in candidates:
+        keys_by_language.setdefault(
+            candidate.locale.language_code, candidate.translation_key
+        )
+    for code in chain:
+        if code in keys_by_language:
+            return keys_by_language[code]
+    return None
+
+
 def live_public_nugget(category, nugget_slug, language_code=None):
-    """Return the resolved live, public nugget in a category for a slug."""
-    for nugget in live_public_nuggets(language_code=language_code, category=category):
+    """Return the resolved live, public nugget in a category for a slug.
+
+    The slug may belong to any language in the active fallback chain, so a
+    German slug also resolves its English translation when English is active.
+    """
+    nuggets = live_public_nuggets(language_code=language_code, category=category)
+    for nugget in nuggets:
         if nugget.slug == nugget_slug:
             return nugget
+    translation_key = _nugget_translation_key_for_slug(nugget_slug, language_code)
+    if translation_key is not None:
+        for nugget in nuggets:
+            if nugget.translation_key == translation_key:
+                return nugget
     raise Http404
 
 

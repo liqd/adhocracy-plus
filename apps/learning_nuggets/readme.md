@@ -129,7 +129,16 @@ German in the Wagtail admin.
   The content language is marked with `lang` attributes so screen readers
   pronounce German fallback content correctly while the UI is in English.
 - Translation uses the normal page and snippet edit permissions; no separate
-  translation permission is required.
+  translation permission is required. Each translated page and destination
+  parent must be editable/addable by the user, and a failed translation rolls
+  back all pages created by that action.
+- A category slug must be unique across all languages because German fallback
+  and active-language content can appear together; a permission level name must
+  be unique within its language. Translating a snippet into a language where
+  its slug or name is already used shows a form error instead of saving.
+- `seed_learning_nuggets` only creates and updates German demo records and
+  preserves existing translations when rerun. `--reset` removes the translations
+  of the German demo records together with the German demo content.
 
 ### 6. Link Nuggets to Pages
 
